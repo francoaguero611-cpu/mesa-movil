@@ -172,7 +172,7 @@ async function optimizador() {
     // (08/11, Lorenzo) gasto mínimo = medio ticket promedio (AOV) de la oferta en esos días; sin dato, US$ 10
     const aov = new Map((S.datos[p].grupos || []).map((g) => [g.clave, g.metricas?.ventas ? (+g.metricas.facturacion || 0) / g.metricas.ventas : null]));
     const minDe = (c) => { const a = aov.get(c.grupo); return a ? a / 2 : 10; };
-    const enOferta = (c) => !S.grupoClave || S.grupoClave === "todas" || c.grupo === S.grupoClave;
+    const enOferta = (c) => enG(c, grupoActual());
     const cs = (S.datos[p].campanas || []).filter((c) => prendido(c.estado) && deCuenta(c) && enOferta(c) && (+c.gasto || 0) >= minDe(c) && (c.roas ?? 0) < MAL);
     await Promise.all(cs.map((c) => cargarDetalle(c)));
     const elegidos = [];
@@ -502,7 +502,21 @@ function grupos() {
   const todas = d.grupos.filter((g) => g.clave === "todas"), resto = d.grupos.filter((g) => g.clave !== "todas");
   return [...todas, ...resto.slice().sort((a, b) => r(b) - r(a))];
 }
-function grupoActual() { return grupos()[S.idx] || grupos()[0]; }
+// (02/12 d, Lorenzo) S.ofSel = oferta entera elegida (todos sus mercados juntos): al abrirla o al cerrarla desde «Por oferta».
+// Tocar un mercado o deslizar el carrusel la suelta.
+function grupoActual() { if (S.ofSel) { const v = grupoOferta(S.ofSel); if (v) return v; S.ofSel = null; } return grupos()[S.idx] || grupos()[0]; }
+const enG = (c, g) => !g || g.clave === "todas" || c.grupo === g.clave || (g.base && String(c.grupo).split("|")[0] === g.base);
+function grupoOferta(base) {
+  const ms = (S.datos[S.periodo]?.grupos || []).filter((g) => g.clave !== "todas" && String(g.clave).split("|")[0] === base); if (!ms.length) return null;
+  const sm = (k) => ms.reduce((t, g) => t + (+g.metricas?.[k] || 0), 0), hay = (k) => ms.some((g) => g.metricas?.[k] != null);
+  const r2 = (x) => Math.round(x * 100) / 100, r4 = (x) => Math.round(x * 10000) / 10000;
+  const f = sm("facturacion"), ga = sm("ganancia"), gs = sm("gasto"), ov = sm("ventas_principales"), cb = sm("con_bump"), cp = sm("con_post");
+  const m = { facturacion: r2(f), ganancia: r2(ga), margen: f ? r4(ga / f) : null, roas: gs ? r2(f / gs) : null, gasto: r2(gs), ventas: sm("ventas"),
+    ventas_principales: ov, con_bump: cb, con_post: cp, pct_bump: ov ? r4(cb / ov) : null, pct_post: ov ? r4(cp / ov) : null };
+  if (hay("usd_front")) { const uf = sm("usd_front"), up = sm("usd_post");
+    Object.assign(m, { usd_front: r2(uf), usd_post: r2(up), post_x: uf ? r2((uf + up) / uf) : null, post_por_venta: ov ? r2(up / ov) : null, ticket_post: ov ? r2((uf + up) / ov) : null, pct_fact_post: uf + up ? r4(up / (uf + up)) : null }); }
+  return { clave: "of:" + base, base, oferta: ms[0].oferta, mercado: null, etiqueta: ms[0].oferta || base, bandera: null, fuente: ms.every((g) => g.fuente === "real") ? "real" : "pixel", metricas: m, mercados: ms.length };
+}
 function ajustarIdx() {
   const g = grupos();
   const i = g.findIndex((x) => x.clave === S.grupoClave);
@@ -1049,7 +1063,7 @@ function pasosHTML(m) {
 // (03/11, Lorenzo) métricas secundarias del grupo (las de Ads Manager que no están arriba), sumadas de sus campañas
 function secundariasHTML(g) {
   const d = S.datos[S.periodo] || {};
-  const cs = (d.campanas || []).filter((c) => (g.clave === "todas" || c.grupo === g.clave) && deCuenta(c));
+  const cs = (d.campanas || []).filter((c) => enG(c, g) && deCuenta(c));
   const T = cs.reduce((t, c) => { t.g += +c.gasto || 0; t.imp += +c.impresiones || 0; t.cl += +c.clics || 0; t.vis += +c.visitas || 0; t.car += +c.carritos || 0; t.pi += +c.pagos_iniciados || 0; t.v += +c.ventas || 0;
     // frecuencia = impresiones ÷ alcance (Meta da el alcance exacto por campaña)
     if (c.frecuencia > 0 && c.impresiones) { t.fi += +c.impresiones; t.alc += c.alcance > 0 ? +c.alcance : c.impresiones / c.frecuencia; }
@@ -1085,14 +1099,14 @@ function pintarCarrusel() {
   const gs = grupos(); const g = grupoActual(); const n = gs.length;
   const d = S.datos[S.periodo];
   const al = aliasPriv(gs), P = modoPriv();
-  $("#etiqueta").innerHTML = `${g.bandera && !P ? `<span class="ban" aria-hidden="true">${esc(g.bandera)}</span>` : ""}<h2>${esc(P ? al(g) : g.etiqueta || g.oferta || "Todas")}</h2>${g.clave === "todas" ? `<small>general</small>` : ""}`;
+  $("#etiqueta").innerHTML = `${g.bandera && !P ? `<span class="ban" aria-hidden="true">${esc(g.bandera)}</span>` : ""}<h2>${esc(P ? al(g) : g.etiqueta || g.oferta || "Todas")}</h2>${g.clave === "todas" ? `<small>general</small>` : g.base ? `<small>${g.mercados} ${g.mercados === 1 ? "mercado" : "mercados"}</small>` : ""}`;
   if (!d) t.innerHTML = `<div class="met boceto esqueleto" style="grid-column:1/-1"></div>`;
   else t.innerHTML = metricasHTML(g);
   if (S.dir && !reducido()) { t.classList.remove("entra-der", "entra-izq"); void t.offsetWidth; t.classList.add(S.dir > 0 ? "entra-der" : "entra-izq"); }
   S.dir = 0;
   $("#b-prev").disabled = S.idx <= 0;
   $("#b-next").disabled = S.idx >= n - 1;
-  $("#pos").innerHTML = (n > 1 && n <= 16 ? `<div class="puntos">${gs.map((x, i) => `<button type="button" class="punto" data-ir="${i}" aria-label="Ir a ${esc(P ? al(x) : x.etiqueta)}" ${i === S.idx ? 'aria-current="true"' : ""}></button>`).join("")}</div>` : "") + `<span class="contador num">${S.idx + 1} / ${n}</span>`;
+  $("#pos").innerHTML = (n > 1 && n <= 16 ? `<div class="puntos">${gs.map((x, i) => `<button type="button" class="punto" data-ir="${i}" aria-label="Ir a ${esc(P ? al(x) : x.etiqueta)}" ${i === S.idx && !S.ofSel ? 'aria-current="true"' : ""}></button>`).join("")}</div>` : "") + `<span class="contador num">${S.ofSel ? "oferta" : `${S.idx + 1} / ${n}`}</span>`;
   $$("[data-ir]").forEach((b) => b.onclick = () => irA(+b.dataset.ir));
   pintarOfertasMesa(gs);
   const sg = $("#sel-grupo");
@@ -1111,7 +1125,8 @@ window.MesaPriv = () => { try { pintarCarrusel(); } catch {} };
 // (02/12, Lorenzo) una tarjeta por OFERTA con todos sus mercados sumados (sin bandera: puntito verde si gana, rojo si pierde).
 // Tocar la tarjeta despliega abajo sus mercados (las tarjetas de antes, con bandera); tocar un mercado lo muestra arriba.
 // Link «Desglosar por mercado» abajo a la derecha: abre todas las ofertas a la vez («Juntar por oferta» las cierra).
-const OF_ABIERTAS = new Set();
+// (02/12 c, Lorenzo) una sola oferta abierta a la vez; la animación de apertura corre solo al tocar (no en cada repintado)
+const OF_ABIERTAS = new Set(); let OF_NACE = null;
 const baseOf = (g) => String(g.clave).split("|")[0];
 function ofertasJuntas(gs) {
   const m = new Map();
@@ -1132,32 +1147,32 @@ function pintarOfertasMesa(gs) {
   const al = aliasPriv(gs), P = modoPriv();
   const alOf = new Map(ofs.map((o, k) => [o.base, "Oferta " + (k + 1)]));
   for (const k of [...OF_ABIERTAS]) if (!ofs.some((o) => o.base === k)) OF_ABIERTAS.delete(k);
-  const todasAb = ofs.every((o) => OF_ABIERTAS.has(o.base));
-  const act = grupoActual(), actBase = act && act.clave !== "todas" ? baseOf(act) : null;
+  const abierta = ofs.find((o) => OF_ABIERTAS.has(o.base)) || null, nace = OF_NACE; OF_NACE = null;
+  const act = grupoActual(), actBase = act && act.clave !== "todas" ? (act.base || baseOf(act)) : null;
   const pt = (v) => `<span class="mo-pt ${v == null ? "" : v < 0 ? "neg" : "gana"}" aria-hidden="true"></span>`;
   const tarjMerc = ({ g, i }) => { const m = g.metricas || {}, gan = m.ganancia;
     return `<button type="button" class="mesa-of-t merc${i === S.idx ? " act" : ""}" data-ir-of="${i}"><span class="mo-cab">${g.bandera && !P ? `<span class="ban" aria-hidden="true">${esc(g.bandera)}</span>` : ""}<b>${esc(P ? al(g) : g.mercado || g.etiqueta || "")}</b></span>
       <span class="mo-e">Ganancia</span><span class="mo-v num ${gan == null ? "" : gan < 0 ? "neg" : "gana"}">${usdG(gan)}</span>
       <span class="mo-pills"><span class="roas ${colorRoas(m.roas)}">${roasTx(m.roas)}</span><span class="mo-g num">${usdG(m.gasto)} gastados</span></span>${window.MesaOfTend ? window.MesaOfTend(g.clave) : ""}</button>`; };
-  const abiertas = ofs.filter((o) => OF_ABIERTAS.has(o.base));
   box.innerHTML = `<div class="mesa-of-cab"><h3>Por <b>oferta</b> <small>${ofs.length} ofertas</small></h3><span class="mesa-of-fl"><button type="button" class="btn icono chico" data-of="-1" aria-label="Ofertas anteriores">‹</button><button type="button" class="btn icono chico" data-of="1" aria-label="Más ofertas">›</button></span></div>
-    <div class="mesa-of-lista">${ofs.map((o) => { const ab = OF_ABIERTAS.has(o.base), n = o.mercados.length;
+    <div class="mesa-of-lista${abierta ? " con-abierta" : ""}">${ofs.map((o) => { const ab = OF_ABIERTAS.has(o.base), n = o.mercados.length;
       return `<button type="button" class="mesa-of-t of-gen${ab ? " abierta" : ""}${o.base === actBase ? " act" : ""}" data-of-base="${esc(o.base)}" aria-expanded="${ab}" title="Tocá para ver cada mercado"><span class="mo-cab"><b class="mo-nom">${esc(P ? alOf.get(o.base) : o.nombre)}</b><small class="mo-nm">${n} ${n === 1 ? "mercado" : "mercados"}<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></small></span>
         <span class="mo-e">Ganancia</span><span class="mo-v num ${o.gan == null ? "" : o.gan < 0 ? "neg" : "gana"}">${usdG(o.gan)}</span>
         <span class="mo-pills"><span class="roas ${colorRoas(o.roas)}">${roasTx(o.roas)}</span><span class="mo-g num">${usdG(o.gasto)} gastados</span></span>${window.MesaOfTend ? window.MesaOfTend(o.mercados.map((x) => x.g.clave)) : ""}</button>`; }).join("")}</div>
-    ${abiertas.map((o) => `<div class="mesa-of-merc"><div class="mo-merc-cab"><b>${esc(P ? alOf.get(o.base) : o.nombre)}</b> <small>por mercado</small></div>
-      <div class="mesa-of-lista">${o.mercados.map(tarjMerc).join("")}</div></div>`).join("")}
-    <div class="sec-fila"><button type="button" class="sec-link" data-of-desg aria-expanded="${todasAb}">${todasAb ? "Juntar por oferta" : "Desglosar por mercado"}<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>`;
+    ${[abierta].filter(Boolean).map((o) => `<div class="mesa-of-merc${nace === o.base ? " nace" : ""}"><div class="mo-merc-in"><div class="mo-merc-cab"><b>${esc(P ? alOf.get(o.base) : o.nombre)}</b> <small>por mercado</small></div>
+      <div class="mesa-of-lista">${o.mercados.map((x, k) => tarjMerc(x).replace('<button ', `<button style="--k:${k}" `).replace(" act\"", S.ofSel ? "\"" : " act\"")).join("")}</div></div></div>`).join("")}
+    <div class="sec-fila"><button type="button" class="sec-link" data-of-desg aria-expanded="${!!abierta}">${abierta ? "Cerrar mercados" : "Desglosar por mercado"}<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>`;
   const lista = $(".mesa-of-lista", box); lista.scrollLeft = scroll;
-  $$("[data-of-base]", box).forEach((b) => b.onclick = () => { const k = b.dataset.ofBase; if (OF_ABIERTAS.has(k)) OF_ABIERTAS.delete(k); else OF_ABIERTAS.add(k); pintarOfertasMesa(grupos()); });
+  $$("[data-of-base]", box).forEach((b) => b.onclick = () => { const k = b.dataset.ofBase; const ya = OF_ABIERTAS.has(k); OF_ABIERTAS.clear(); if (!ya) { OF_ABIERTAS.add(k); OF_NACE = k; } S.ofSel = k; pintarCarrusel(); pintarTabla();
+    if (!ya) requestAnimationFrame(() => { const m = $(".mesa-of-merc", box); if (m && m.getBoundingClientRect().bottom > innerHeight) m.scrollIntoView({ behavior: reducido() ? "auto" : "smooth", block: "nearest" }); }); });
   $$("[data-ir-of]", box).forEach((b) => b.onclick = () => { irA(+b.dataset.irOf); $("#carr")?.scrollIntoView({ behavior: reducido() ? "auto" : "smooth", block: "start" }); });
   $$("[data-of]", box).forEach((b) => b.onclick = () => lista.scrollBy({ left: +b.dataset.of * lista.clientWidth * 0.8, behavior: reducido() ? "auto" : "smooth" }));
-  const dg = $("[data-of-desg]", box); if (dg) dg.onclick = () => { if (todasAb) OF_ABIERTAS.clear(); else ofs.forEach((o) => OF_ABIERTAS.add(o.base)); pintarOfertasMesa(grupos()); };
+  const dg = $("[data-of-desg]", box); if (dg) dg.onclick = () => { let k; if (abierta) { k = abierta.base; OF_ABIERTAS.clear(); } else { k = actBase && ofs.some((o) => o.base === actBase) ? actBase : ofs[0].base; OF_ABIERTAS.add(k); OF_NACE = k; } S.ofSel = k; pintarCarrusel(); pintarTabla(); };
 }
 function irA(i) {
-  const n = grupos().length;
+  const n = grupos().length, habia = S.ofSel; S.ofSel = null;
   i = Math.max(0, Math.min(n - 1, i));
-  if (i === S.idx) return false;
+  if (i === S.idx) { if (habia) { pintarCarrusel(); pintarTabla(); return true; } return false; }
   S.dir = i > S.idx ? 1 : -1;
   S.idx = i; S.grupoClave = grupos()[i].clave;
   pintarCarrusel(); pintarTabla();
@@ -1314,7 +1329,7 @@ function campanasVisibles() {
   const d = S.datos[S.periodo]; if (!d) return { xs: [], ocultas: 0 };
   if (S.soloSel) return { xs: (d.campanas || []).filter(selCamp).filter(deCuenta).filter((c) => !S.buscar.trim() || coincide(c) || detDe(c).some((s) => coincide(s) || (s.anuncios || []).some(coincide))).sort(ordenRoas), ocultas: 0, filtro: true };
   const g = grupoActual();
-  const delGrupo = (d.campanas || []).filter((c) => (g.clave === "todas" || c.grupo === g.clave) && deCuenta(c));
+  const delGrupo = (d.campanas || []).filter((c) => enG(c, g) && deCuenta(c));
   const xs = delGrupo.filter((c) => S.verApagadas || prendido(c.estado)).filter((c) => !S.buscar.trim() || coincide(c) || detDe(c).some((s) => coincide(s) || (s.anuncios || []).some(coincide))).sort(ordenRoas);
   return { xs, ocultas: delGrupo.length - delGrupo.filter((c) => prendido(c.estado)).length, filtro: !!S.buscar.trim() || !!S.cuenta };
 }
@@ -3464,7 +3479,7 @@ async function seleccionarMalos() {
   const cs = (d.campanas || []).filter(esMalo);
   if (!cs.length) return toast("Ninguna campaña prendida viene con ROAS < 1,3 en los últimos 3 días.", "ok", 5000);
   toast(`Revisando ${cs.length} campaña${cs.length === 1 ? "" : "s"} con ROAS < 1,3…`, "ok", 3000);
-  S.grupoClave = "todas"; ajustarIdx();
+  S.ofSel = null; S.grupoClave = "todas"; ajustarIdx();
   for (const c of cs) S.open.add("c:" + c.id);
   pintarTodo();
   await Promise.all(cs.map(esperarDetalle));
@@ -3660,7 +3675,7 @@ function pintarCmp() {
   if (bq("#cmp-b-tablero")) bq("#cmp-b-tablero").onclick = () => {
     const its = selF.slice(); modalActual?.cerrar();
     if (!irAlDash()) return;
-    S.grupoClave = "todas"; ajustarIdx(); S.cuenta = ""; ls.set("dash_cuenta", ""); S.buscar = ""; const i = $("#f-buscar"); if (i) i.value = "";
+    S.ofSel = null; S.grupoClave = "todas"; ajustarIdx(); S.cuenta = ""; ls.set("dash_cuenta", ""); S.buscar = ""; const i = $("#f-buscar"); if (i) i.value = "";
     S.sel.clear();
     for (const f of its) { const c = campanaPorId(f.id) || f; S.sel.set("campana:" + f.id, { id: f.id, act: c.act || f.act, nivel: "campana", nombre: c.nombre || f.nombre, estado: c.estado || f.estado, camp: undefined, cj: undefined }); }
     S.soloSel = true;
@@ -3703,7 +3718,7 @@ function pintarCmp() {
     const f = todas.find((x) => x.id === b.dataset.cmpVer); if (!f) return;
     modalActual?.cerrar();
     if (!irAlDash()) return;
-    S.grupoClave = "todas"; ajustarIdx(); S.cuenta = f.act; ls.set("dash_cuenta", f.act);
+    S.ofSel = null; S.grupoClave = "todas"; ajustarIdx(); S.cuenta = f.act; ls.set("dash_cuenta", f.act);
     S.buscar = f.nombre; const i = $("#f-buscar"); if (i) i.value = f.nombre;
     pintarTodo();
   });
@@ -3725,7 +3740,7 @@ async function prepararEvento(ev, its) {
   for (const i of its) { const c = cid(i) && campanaPorId(cid(i)); if (c) camps.set(c.id, c); }
   // el grupo que las contiene (si son de grupos distintos, «Todas»)
   const gs = new Set([...camps.values()].map((c) => c.grupo));
-  S.grupoClave = gs.size === 1 ? [...gs][0] : "todas";
+  S.ofSel = null; S.grupoClave = gs.size === 1 ? [...gs][0] : "todas";
   ajustarIdx();
   if ([...camps.values()].some((c) => !prendido(c.estado)) && !S.verApagadas) {
     S.verApagadas = true;
@@ -4142,7 +4157,7 @@ async function seleccionarJarvis(p = {}) {
   const conTexto = (c) => !txt || String(c.nombre).toLowerCase().includes(txt);
   const cascada = p.cascada !== false;
   let cs = (d.campanas || []).filter((c) => (ids.length ? ids.includes(String(c.id)) : conTexto(c) && (nivel === "campana" || cascada ? cumple(c) : prendido(c.estado))));
-  S.grupoClave = "todas"; ajustarIdx(); S.sel.clear(); S.soloSel = false; pintarSoloSel();
+  S.ofSel = null; S.grupoClave = "todas"; ajustarIdx(); S.sel.clear(); S.soloSel = false; pintarSoloSel();
   let claves = [];
   if (nivel === "campana") claves = cs.map((c) => "campana:" + c.id);
   else {

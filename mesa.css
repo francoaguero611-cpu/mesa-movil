@@ -670,3 +670,20 @@ html.modo-priv .mesa-of-merc .ban { display: none; }
 .mo-merc-cab b { font-weight: 600; font-size: 18px; letter-spacing: -.5px; }
 html.ms-cel .mesa-of-cab h3 { font-size: 24px; }
 html.ms-cel .mesa-of-t .mo-nom { font-size: 20px; }
+
+/* (02/12 c, Lorenzo) abrir una oferta: la elegida se levanta un poco, las otras se apagan apenas, los mercados bajan uno tras otro */
+.mesa-of-lista.con-abierta .mesa-of-t.of-gen { transition: opacity .45s var(--sale), border-color .3s, transform .5s var(--sale), box-shadow .5s var(--sale); }
+.mesa-of-lista.con-abierta .mesa-of-t.of-gen:not(.abierta) { opacity: .5; }
+.mesa-of-lista.con-abierta .mesa-of-t.of-gen:not(.abierta):hover { opacity: .85; }
+.mesa-of-t.of-gen.abierta { transform: translateY(-3px); border-color: rgba(216,210,246,.55); box-shadow: 0 14px 34px -18px rgba(216,210,246,.35), inset 0 0 0 1px rgba(216,210,246,.18); }
+.mesa-of-merc { animation: none; display: grid; grid-template-rows: 1fr; }
+.mesa-of-merc > .mo-merc-in { min-height: 0; overflow: hidden; }
+.mesa-of-merc.nace { animation: mo-abre .55s var(--sale) both; }
+.mesa-of-merc.nace .mo-merc-cab { animation: mo-baja .45s var(--sale) .08s both; }
+.mesa-of-merc.nace .mesa-of-t.merc { animation: mo-carta .5s var(--sale) both; animation-delay: calc(.12s + var(--k, 0) * 60ms); }
+@keyframes mo-abre { from { grid-template-rows: 0fr; opacity: 0; } to { grid-template-rows: 1fr; opacity: 1; } }
+@keyframes mo-carta { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .mesa-of-merc.nace, .mesa-of-merc.nace .mo-merc-cab, .mesa-of-merc.nace .mesa-of-t.merc { animation: none; } .mesa-of-t.of-gen.abierta { transform: none; } }
+.mesa-of > .mesa-of-lista { padding-top: 6px; margin-top: -6px; }
+.mesa-of-t.merc { flex-basis: 260px; }
+html.ms-cel .mesa-of-t.merc { flex-basis: 74%; }

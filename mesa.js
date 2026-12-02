@@ -297,7 +297,12 @@ async function cargarDias() {
 }
 function serieDe(clave, campo) {
   const hoy = isoAR(new Date()), xs = [];
-  for (let n = 7; n >= 1; n--) { const iso = isoMenos(hoy, n), v = DIAS[iso]?.[clave]?.[campo]; if (v != null && isFinite(v)) xs.push({ iso, v: +v }); }
+  const of = String(clave).startsWith("of:") ? String(clave).slice(3) : null;   // (02/12) oferta entera: suma de sus mercados
+  const val = (iso) => { if (!of) return DIAS[iso]?.[clave]?.[campo];
+    const gs = Object.entries(DIAS[iso] || {}).filter(([k]) => k.split("|")[0] === of).map(([, g]) => g); if (!gs.length) return null;
+    const sm = (k) => gs.reduce((t, g) => t + (+g[k] || 0), 0);
+    return campo === "roas" ? (sm("gasto") ? sm("facturacion") / sm("gasto") : null) : campo === "margen" ? (sm("facturacion") ? sm("ganancia") / sm("facturacion") : null) : sm(campo); };
+  for (let n = 7; n >= 1; n--) { const iso = isoMenos(hoy, n), v = val(iso); if (v != null && isFinite(v)) xs.push({ iso, v: +v }); }
   return xs.length >= 3 ? xs : null;
 }
 // curva suave que pasa por todos los puntos (Catmull-Rom → Bézier)
