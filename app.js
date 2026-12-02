@@ -1165,7 +1165,10 @@ function pintarOfertasMesa(gs) {
   const lista = $(".mesa-of-lista", box); lista.scrollLeft = scroll;
   $$("[data-of-base]", box).forEach((b) => b.onclick = () => { const k = b.dataset.ofBase; const ya = OF_ABIERTAS.has(k); OF_ABIERTAS.clear(); if (!ya) { OF_ABIERTAS.add(k); OF_NACE = k; } S.ofSel = k; pintarCarrusel(); pintarTabla();
     if (!ya) requestAnimationFrame(() => { const m = $(".mesa-of-merc", box); if (m && m.getBoundingClientRect().bottom > innerHeight) m.scrollIntoView({ behavior: reducido() ? "auto" : "smooth", block: "nearest" }); }); });
-  $$("[data-ir-of]", box).forEach((b) => b.onclick = () => { irA(+b.dataset.irOf); $("#carr")?.scrollIntoView({ behavior: reducido() ? "auto" : "smooth", block: "start" }); });
+  // (02/12 e, Lorenzo) tocar el mercado que ya está elegido lo suelta: vuelve a la oferta entera (todos sus mercados)
+  $$("[data-ir-of]", box).forEach((b) => b.onclick = () => { const i = +b.dataset.irOf;
+    if (abierta && i === S.idx && !S.ofSel) { S.ofSel = abierta.base; pintarCarrusel(); pintarTabla(); return; }
+    irA(i); $("#carr")?.scrollIntoView({ behavior: reducido() ? "auto" : "smooth", block: "start" }); });
   $$("[data-of]", box).forEach((b) => b.onclick = () => lista.scrollBy({ left: +b.dataset.of * lista.clientWidth * 0.8, behavior: reducido() ? "auto" : "smooth" }));
   const dg = $("[data-of-desg]", box); if (dg) dg.onclick = () => { let k; if (abierta) { k = abierta.base; OF_ABIERTAS.clear(); } else { k = actBase && ofs.some((o) => o.base === actBase) ? actBase : ofs[0].base; OF_ABIERTAS.add(k); OF_NACE = k; } S.ofSel = k; pintarCarrusel(); pintarTabla(); };
 }
