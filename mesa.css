@@ -660,3 +660,13 @@ html.modo-priv .uz-heroe, html.modo-priv .ms-ether { display: none !important; }
 @keyframes mo-baja { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .mesa-of-merc { animation: none; } }
 html.modo-priv .mesa-of-merc .ban { display: none; }
+/* (02/12 b, Lorenzo) sin puntito; título más grande y nombres de oferta con la letra de «en vivo» (Geist gruesa y apretada) sin el degradé */
+.mesa-of .mo-pt { display: none; }
+.mesa-of-cab h3 { font-size: clamp(24px, 2.6vw, 32px); font-weight: 300; letter-spacing: -.8px; line-height: 1.05; }
+.mesa-of-cab h3 b { font-weight: 600; color: var(--tx); }
+.mesa-of-cab h3 small { letter-spacing: 0; }
+.mesa-of-t.of-gen .mo-cab { align-items: baseline; }
+.mesa-of-t .mo-nom { font-family: var(--f-titulo); font-weight: 600; font-size: 22px; letter-spacing: -.7px; line-height: 1.1; color: var(--tx); }
+.mo-merc-cab b { font-weight: 600; font-size: 18px; letter-spacing: -.5px; }
+html.ms-cel .mesa-of-cab h3 { font-size: 24px; }
+html.ms-cel .mesa-of-t .mo-nom { font-size: 20px; }
