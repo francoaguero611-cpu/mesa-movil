@@ -1107,23 +1107,52 @@ function aliasPriv(gs) {
   return (g) => g.clave === "todas" ? "Todas" : m.get(g.clave) || "Oferta";
 }
 window.MesaPriv = () => { try { pintarCarrusel(); } catch {} };
-// (06/11, Lorenzo) «Por oferta»: una tarjeta por oferta con su ganancia, ROAS y gasto; tocarla muestra esa oferta arriba
+// (06/11, Lorenzo) «Por oferta»: una tarjeta por oferta con su ganancia, ROAS y gasto
+// (02/12, Lorenzo) una tarjeta por OFERTA con todos sus mercados sumados (sin bandera: puntito verde si gana, rojo si pierde).
+// Tocar la tarjeta despliega abajo sus mercados (las tarjetas de antes, con bandera); tocar un mercado lo muestra arriba.
+// Link «Desglosar por mercado» abajo a la derecha: abre todas las ofertas a la vez («Juntar por oferta» las cierra).
+const OF_ABIERTAS = new Set();
+const baseOf = (g) => String(g.clave).split("|")[0];
+function ofertasJuntas(gs) {
+  const m = new Map();
+  gs.forEach((g, i) => { if (g.clave === "todas") return; const k = baseOf(g);
+    const e = m.get(k) ?? { base: k, nombre: g.oferta || g.etiqueta || k, mercados: [], gan: null, gasto: 0, fact: 0 }; m.set(k, e);
+    const x = g.metricas || {}; e.mercados.push({ g, i });
+    if (x.ganancia != null && isFinite(x.ganancia)) e.gan = (e.gan ?? 0) + +x.ganancia;
+    e.gasto += +x.gasto || 0; e.fact += +x.facturacion || 0; });
+  return [...m.values()].map((e) => ({ ...e, roas: e.gasto ? e.fact / e.gasto : null,
+    mercados: e.mercados.sort((a, b) => (b.g.metricas?.ganancia ?? -Infinity) - (a.g.metricas?.ganancia ?? -Infinity)) }))
+    .sort((a, b) => (b.gan ?? -Infinity) - (a.gan ?? -Infinity));
+}
 function pintarOfertasMesa(gs) {
   const box = $("#mesa-of"); if (!box) return;
-  // (08/11, Lorenzo) ordenadas por GANANCIA, de mayor a menor (el ROAS se sigue viendo en cada tarjeta)
-  const xs = gs.map((g, i) => ({ g, i })).filter((x) => x.g.clave !== "todas")
-    .sort((a, b) => (b.g.metricas?.ganancia ?? -Infinity) - (a.g.metricas?.ganancia ?? -Infinity));
-  if (!xs.length || !S.datos[S.periodo]) { box.innerHTML = ""; return; }
+  const ofs = ofertasJuntas(gs);
+  if (!ofs.length || !S.datos[S.periodo]) { box.innerHTML = ""; return; }
   const scroll = $(".mesa-of-lista", box)?.scrollLeft || 0;
   const al = aliasPriv(gs), P = modoPriv();
-  box.innerHTML = `<div class="mesa-of-cab"><h3>Por oferta <small>${xs.length} ofertas</small></h3><span class="mesa-of-fl"><button type="button" class="btn icono chico" data-of="-1" aria-label="Ofertas anteriores">‹</button><button type="button" class="btn icono chico" data-of="1" aria-label="Más ofertas">›</button></span></div>
-    <div class="mesa-of-lista">${xs.map(({ g, i }) => { const m = g.metricas || {}, gan = m.ganancia;
-      return `<button type="button" class="mesa-of-t${i === S.idx ? " act" : ""}" data-ir-of="${i}"><span class="mo-cab">${g.bandera && !P ? `<span class="ban" aria-hidden="true">${esc(g.bandera)}</span>` : ""}<b>${esc(P ? al(g) : g.etiqueta || g.oferta || "")}</b></span>
-        <span class="mo-e">Ganancia</span><span class="mo-v num ${gan == null ? "" : gan < 0 ? "neg" : "gana"}">${usdG(gan)}</span>
-        <span class="mo-pills"><span class="roas ${colorRoas(m.roas)}">${roasTx(m.roas)}</span><span class="mo-g num">${usdG(m.gasto)} gastados</span></span>${window.MesaOfTend ? window.MesaOfTend(g.clave) : ""}</button>`; }).join("")}</div>`;
+  const alOf = new Map(ofs.map((o, k) => [o.base, "Oferta " + (k + 1)]));
+  for (const k of [...OF_ABIERTAS]) if (!ofs.some((o) => o.base === k)) OF_ABIERTAS.delete(k);
+  const todasAb = ofs.every((o) => OF_ABIERTAS.has(o.base));
+  const act = grupoActual(), actBase = act && act.clave !== "todas" ? baseOf(act) : null;
+  const pt = (v) => `<span class="mo-pt ${v == null ? "" : v < 0 ? "neg" : "gana"}" aria-hidden="true"></span>`;
+  const tarjMerc = ({ g, i }) => { const m = g.metricas || {}, gan = m.ganancia;
+    return `<button type="button" class="mesa-of-t merc${i === S.idx ? " act" : ""}" data-ir-of="${i}"><span class="mo-cab">${g.bandera && !P ? `<span class="ban" aria-hidden="true">${esc(g.bandera)}</span>` : ""}<b>${esc(P ? al(g) : g.mercado || g.etiqueta || "")}</b></span>
+      <span class="mo-e">Ganancia</span><span class="mo-v num ${gan == null ? "" : gan < 0 ? "neg" : "gana"}">${usdG(gan)}</span>
+      <span class="mo-pills"><span class="roas ${colorRoas(m.roas)}">${roasTx(m.roas)}</span><span class="mo-g num">${usdG(m.gasto)} gastados</span></span>${window.MesaOfTend ? window.MesaOfTend(g.clave) : ""}</button>`; };
+  const abiertas = ofs.filter((o) => OF_ABIERTAS.has(o.base));
+  box.innerHTML = `<div class="mesa-of-cab"><h3>Por oferta <small>${ofs.length} ofertas</small></h3><span class="mesa-of-fl"><button type="button" class="btn icono chico" data-of="-1" aria-label="Ofertas anteriores">‹</button><button type="button" class="btn icono chico" data-of="1" aria-label="Más ofertas">›</button></span></div>
+    <div class="mesa-of-lista">${ofs.map((o) => { const ab = OF_ABIERTAS.has(o.base), n = o.mercados.length;
+      return `<button type="button" class="mesa-of-t of-gen${ab ? " abierta" : ""}${o.base === actBase ? " act" : ""}" data-of-base="${esc(o.base)}" aria-expanded="${ab}" title="Tocá para ver cada mercado"><span class="mo-cab">${pt(o.gan)}<b>${esc(P ? alOf.get(o.base) : o.nombre)}</b><small class="mo-nm">${n} ${n === 1 ? "mercado" : "mercados"}<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></small></span>
+        <span class="mo-e">Ganancia</span><span class="mo-v num ${o.gan == null ? "" : o.gan < 0 ? "neg" : "gana"}">${usdG(o.gan)}</span>
+        <span class="mo-pills"><span class="roas ${colorRoas(o.roas)}">${roasTx(o.roas)}</span><span class="mo-g num">${usdG(o.gasto)} gastados</span></span>${window.MesaOfTend ? window.MesaOfTend(o.mercados.map((x) => x.g.clave)) : ""}</button>`; }).join("")}</div>
+    ${abiertas.map((o) => `<div class="mesa-of-merc"><div class="mo-merc-cab">${pt(o.gan)}<b>${esc(P ? alOf.get(o.base) : o.nombre)}</b> <small>por mercado</small></div>
+      <div class="mesa-of-lista">${o.mercados.map(tarjMerc).join("")}</div></div>`).join("")}
+    <div class="sec-fila"><button type="button" class="sec-link" data-of-desg aria-expanded="${todasAb}">${todasAb ? "Juntar por oferta" : "Desglosar por mercado"}<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>`;
   const lista = $(".mesa-of-lista", box); lista.scrollLeft = scroll;
+  $$("[data-of-base]", box).forEach((b) => b.onclick = () => { const k = b.dataset.ofBase; if (OF_ABIERTAS.has(k)) OF_ABIERTAS.delete(k); else OF_ABIERTAS.add(k); pintarOfertasMesa(grupos()); });
   $$("[data-ir-of]", box).forEach((b) => b.onclick = () => { irA(+b.dataset.irOf); $("#carr")?.scrollIntoView({ behavior: reducido() ? "auto" : "smooth", block: "start" }); });
   $$("[data-of]", box).forEach((b) => b.onclick = () => lista.scrollBy({ left: +b.dataset.of * lista.clientWidth * 0.8, behavior: reducido() ? "auto" : "smooth" }));
+  const dg = $("[data-of-desg]", box); if (dg) dg.onclick = () => { if (todasAb) OF_ABIERTAS.clear(); else ofs.forEach((o) => OF_ABIERTAS.add(o.base)); pintarOfertasMesa(grupos()); };
 }
 function irA(i) {
   const n = grupos().length;

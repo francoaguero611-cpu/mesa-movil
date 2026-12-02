@@ -333,10 +333,14 @@ window.MesaTend = (g, campo, valor, neutro) => {
 // (12/11 b, Lorenzo: «Yogur AR decía empeorando cuando ayer tenía 12 % de margen y hoy viene con 40 %») → se mide por MARGEN
 // (ganancia ÷ facturación) e incluye HOY: margen de hoy contra el de ayer. ±5 puntos = estable. Si hoy todavía gastó menos de
 // US$ 10, compara ayer contra anteayer (y lo dice). Curva: margen de cada día, últimos 6 días + hoy.
+// (02/12) `clave` puede ser una lista (oferta con todos sus mercados): suma ganancia y facturación de cada día → margen
+const sumaDia = (fuente, claves) => { let ga = 0, fa = 0, gs = 0, hay = false;
+  for (const k of claves) { const g = fuente(k); if (!g) continue; hay = true; ga += +g.ganancia || 0; fa += +g.facturacion || 0; gs += +g.gasto || 0; }
+  return hay ? { gasto: gs, margen: fa ? ga / fa : null } : null; };
 window.MesaOfTend = (clave) => {
-  const hoy = isoAR(new Date()), xs = [];
-  for (let n = 6; n >= 1; n--) { const iso = isoMenos(hoy, n), g = DIAS[iso]?.[clave]; if (g && +g.gasto > 0) xs.push({ iso, g: +g.gasto, m: g.margen != null ? +g.margen : null }); }
-  const gh = (S?.datos?.hoy?.grupos || []).find((x) => x.clave === clave)?.metricas;
+  const hoy = isoAR(new Date()), xs = [], cls = Array.isArray(clave) ? clave : [clave];
+  for (let n = 6; n >= 1; n--) { const iso = isoMenos(hoy, n), g = sumaDia((k) => DIAS[iso]?.[k], cls); if (g && +g.gasto > 0) xs.push({ iso, g: +g.gasto, m: g.margen != null ? +g.margen : null }); }
+  const gh = sumaDia((k) => (S?.datos?.hoy?.grupos || []).find((x) => x.clave === k)?.metricas, cls);
   if (gh && +gh.gasto > 0) xs.push({ iso: hoy, g: +gh.gasto, m: gh.margen != null ? +gh.margen : null });
   const ys = xs.filter((x) => x.m != null && isFinite(x.m)); if (ys.length < 2) return "";
   let a = ys[ys.length - 2], b = ys[ys.length - 1], nb = "hoy", na = "ayer";
