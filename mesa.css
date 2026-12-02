@@ -687,3 +687,19 @@ html.ms-cel .mesa-of-t .mo-nom { font-size: 20px; }
 .mesa-of > .mesa-of-lista { padding-top: 6px; margin-top: -6px; }
 .mesa-of-t.merc { flex-basis: 260px; }
 html.ms-cel .mesa-of-t.merc { flex-basis: 74%; }
+/* (02/12 e, Lorenzo) nombres de oferta y «oferta» del título: letra ancha y gruesa (Archivo Expanded) con sombra de rayitas
+   — adaptado de «Line Shadow Text» (Magic UI, 21st.dev). La sombra se mueve solo al pasar el mouse o con la oferta abierta. */
+.mesa-of .mo-nom { font-family: "Archivo", var(--f-titulo); font-stretch: 125%; font-variation-settings: "wdth" 125; font-weight: 800; letter-spacing: -.02em;
+  position: relative; z-index: 0; isolation: isolate; display: inline-block; color: var(--tx); text-shadow: 0 2px 14px rgba(0,0,0,.55); }
+.mesa-of .mo-nom::after { content: attr(data-text); position: absolute; left: .06em; top: .06em; z-index: -1; pointer-events: none; text-shadow: none;
+  background: linear-gradient(45deg, transparent 45%, rgba(255,255,255,.38) 45%, rgba(255,255,255,.38) 55%, transparent 0); background-size: .06em .06em;
+  -webkit-background-clip: text; background-clip: text; color: transparent; }
+.mesa-of-t:hover .mo-nom::after, .mesa-of-t.abierta .mo-nom::after { animation: mo-rayas 15s linear infinite; }
+@keyframes mo-rayas { from { background-position: 0 0; } to { background-position: 100% -100%; } }
+.mesa-of-t .mo-nom { font-size: 19px; }
+.mesa-of-cab h3 .mo-nom { font-weight: 800; }
+html.ms-cel .mesa-of-t .mo-nom { font-size: 17px; }
+@media (prefers-reduced-motion: reduce) { .mesa-of .mo-nom::after { animation: none !important; } }
+.mesa-of .mo-nom::after { left: 0; top: 0; width: 100%; transform: translate(.07em, .07em); background-size: .07em .07em; }
+.mesa-of-t .mo-nom { font-size: 20px; line-height: 1.15; }
+.mesa-of-t .mo-nom::after { background-image: linear-gradient(45deg, transparent 42%, rgba(255,255,255,.5) 42%, rgba(255,255,255,.5) 58%, transparent 0); }
