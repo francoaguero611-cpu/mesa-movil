@@ -1163,14 +1163,20 @@ function pintarOfertasMesa(gs) {
       <div class="mesa-of-lista">${o.mercados.map((x, k) => tarjMerc(x).replace('<button ', `<button style="--k:${k}" `).replace(" act\"", S.ofSel ? "\"" : " act\"")).join("")}</div></div></div>`).join("")}
     <div class="sec-fila"><button type="button" class="sec-link" data-of-desg aria-expanded="${!!abierta}">${abierta ? "Cerrar mercados" : "Desglosar por mercado"}<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>`;
   const lista = $(".mesa-of-lista", box); lista.scrollLeft = scroll;
-  $$("[data-of-base]", box).forEach((b) => b.onclick = () => { const k = b.dataset.ofBase; const ya = OF_ABIERTAS.has(k); OF_ABIERTAS.clear(); if (!ya) { OF_ABIERTAS.add(k); OF_NACE = k; } S.ofSel = k; pintarCarrusel(); pintarTabla();
-    if (!ya) requestAnimationFrame(() => { const m = $(".mesa-of-merc", box); if (m && m.getBoundingClientRect().bottom > innerHeight) m.scrollIntoView({ behavior: reducido() ? "auto" : "smooth", block: "nearest" }); }); });
+  // (02/12 f, Lorenzo) los mercados también se van con animación: se pliegan y recién ahí se repinta
+  const conSalida = (fn) => { const m = $(".mesa-of-merc", box); if (!m || reducido() || m.classList.contains("sale")) return fn();
+    m.classList.remove("nace"); m.classList.add("sale"); $(".mesa-of-lista.con-abierta", box)?.classList.add("cerrando");
+    $$(".mesa-of-t.of-gen.abierta", box).forEach((x) => x.classList.remove("abierta"));
+    let hecho = false; const ir = () => { if (hecho) return; hecho = true; fn(); };
+    m.addEventListener("animationend", (e) => { if (e.target === m) ir(); }); setTimeout(ir, 600); };
+  $$("[data-of-base]", box).forEach((b) => b.onclick = () => { const k = b.dataset.ofBase; const ya = OF_ABIERTAS.has(k); conSalida(() => { OF_ABIERTAS.clear(); if (!ya) { OF_ABIERTAS.add(k); OF_NACE = k; } S.ofSel = k; pintarCarrusel(); pintarTabla();
+    if (!ya) requestAnimationFrame(() => { const m = $(".mesa-of-merc", box); if (m && m.getBoundingClientRect().bottom > innerHeight) m.scrollIntoView({ behavior: reducido() ? "auto" : "smooth", block: "nearest" }); }); }); });
   // (02/12 e, Lorenzo) tocar el mercado que ya está elegido lo suelta: vuelve a la oferta entera (todos sus mercados)
   $$("[data-ir-of]", box).forEach((b) => b.onclick = () => { const i = +b.dataset.irOf;
     if (abierta && i === S.idx && !S.ofSel) { S.ofSel = abierta.base; pintarCarrusel(); pintarTabla(); return; }
     irA(i); $("#carr")?.scrollIntoView({ behavior: reducido() ? "auto" : "smooth", block: "start" }); });
   $$("[data-of]", box).forEach((b) => b.onclick = () => lista.scrollBy({ left: +b.dataset.of * lista.clientWidth * 0.8, behavior: reducido() ? "auto" : "smooth" }));
-  const dg = $("[data-of-desg]", box); if (dg) dg.onclick = () => { let k; if (abierta) { k = abierta.base; OF_ABIERTAS.clear(); } else { k = actBase && ofs.some((o) => o.base === actBase) ? actBase : ofs[0].base; OF_ABIERTAS.add(k); OF_NACE = k; } S.ofSel = k; pintarCarrusel(); pintarTabla(); };
+  const dg = $("[data-of-desg]", box); if (dg) dg.onclick = () => conSalida(() => { let k; if (abierta) { k = abierta.base; OF_ABIERTAS.clear(); } else { k = actBase && ofs.some((o) => o.base === actBase) ? actBase : ofs[0].base; OF_ABIERTAS.add(k); OF_NACE = k; } S.ofSel = k; pintarCarrusel(); pintarTabla(); });
 }
 function irA(i) {
   const n = grupos().length, habia = S.ofSel; S.ofSel = null;

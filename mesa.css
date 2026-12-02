@@ -718,3 +718,17 @@ html.ms-cel .mesa-of-t .mo-nom { font-size: 19px; }
 .mesa-of-t.of-gen .mo-cab { gap: 14px; }
 html.ms-cel .mesa-of-t.of-gen { min-width: 78vw; max-width: 92vw; }
 .mesa-of .mo-nom { letter-spacing: -.005em; word-spacing: .06em; }
+
+/* (02/12 f, Lorenzo) la fila de mercados: lugar arriba para que la tarjeta se levante sin cortarse */
+.mesa-of-merc .mesa-of-lista { padding-top: 6px; margin-top: -6px; }
+/* salida: las tarjetas bajan y se apagan (de la última a la primera) y la fila se pliega */
+.mesa-of-merc.sale { animation: mo-cierra .46s var(--sale) both; pointer-events: none; }
+.mesa-of-merc.sale .mo-merc-cab { animation: mo-sube-sale .3s var(--sale) both; }
+.mesa-of-merc.sale .mesa-of-t.merc { animation: mo-carta-sale .32s var(--sale) both; animation-delay: calc(var(--k, 0) * -40ms + 40ms); }
+.mesa-of-lista.cerrando .mesa-of-t.of-gen:not(.abierta) { opacity: 1; }
+@keyframes mo-cierra { 0% { grid-template-rows: 1fr; opacity: 1; } 35% { opacity: 1; } 100% { grid-template-rows: 0fr; opacity: 0; margin-top: 0; padding-top: 0; border-top-color: transparent; } }
+@keyframes mo-carta-sale { to { opacity: 0; transform: translateY(8px) scale(.97); } }
+@keyframes mo-sube-sale { to { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .mesa-of-merc.sale, .mesa-of-merc.sale * { animation: none !important; } }
+.mesa-of-merc.sale { animation: mo-cierra2 .52s cubic-bezier(.4, 0, .2, 1) both; }
+@keyframes mo-cierra2 { 0%, 38% { grid-template-rows: 1fr; opacity: 1; } 100% { grid-template-rows: 0fr; opacity: 0; margin-top: 0; padding-top: 0; border-top-color: transparent; } }
