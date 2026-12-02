@@ -703,3 +703,18 @@ html.ms-cel .mesa-of-t .mo-nom { font-size: 17px; }
 .mesa-of .mo-nom::after { left: 0; top: 0; width: 100%; transform: translate(.07em, .07em); background-size: .07em .07em; }
 .mesa-of-t .mo-nom { font-size: 20px; line-height: 1.15; }
 .mesa-of-t .mo-nom::after { background-image: linear-gradient(45deg, transparent 42%, rgba(255,255,255,.5) 42%, rgba(255,255,255,.5) 58%, transparent 0); }
+/* (02/12 f, Lorenzo) «muy estirada»: fuera Archivo ancha. Inter Tight 800 (ancho normal, más gruesa); tarjetas más anchas y nombre en UN renglón */
+.mesa-of .mo-nom { font-family: "Inter Tight", var(--f-titulo); font-stretch: normal; font-variation-settings: normal; font-weight: 800; letter-spacing: -.025em; white-space: nowrap; }
+.mesa-of-t.of-gen { flex-basis: 310px; }
+.mesa-of-t.of-gen .mo-cab { min-width: 0; }
+.mesa-of-t.of-gen .mo-nom { overflow: hidden; text-overflow: ellipsis; max-width: 100%; padding: 0 .1em .1em 0; }
+.mesa-of-t .mo-nom { font-size: 21px; }
+.mesa-of-t.merc { flex-basis: 280px; }
+html.ms-cel .mesa-of-t.of-gen { flex-basis: 82%; }
+html.ms-cel .mesa-of-t .mo-nom { font-size: 19px; }
+/* la tarjeta crece con el nombre: nunca dos renglones ni «…» */
+.mesa-of-t.of-gen { flex: 0 0 auto; width: max-content; min-width: 310px; max-width: 460px; }
+.mesa-of-t.of-gen .mo-nom { overflow: visible; text-overflow: clip; max-width: none; }
+.mesa-of-t.of-gen .mo-cab { gap: 14px; }
+html.ms-cel .mesa-of-t.of-gen { min-width: 78vw; max-width: 92vw; }
+.mesa-of .mo-nom { letter-spacing: -.005em; word-spacing: .06em; }
