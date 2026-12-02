@@ -732,3 +732,15 @@ html.ms-cel .mesa-of-t.of-gen { min-width: 78vw; max-width: 92vw; }
 @media (prefers-reduced-motion: reduce) { .mesa-of-merc.sale, .mesa-of-merc.sale * { animation: none !important; } }
 .mesa-of-merc.sale { animation: mo-cierra2 .52s cubic-bezier(.4, 0, .2, 1) both; }
 @keyframes mo-cierra2 { 0%, 38% { grid-template-rows: 1fr; opacity: 1; } 100% { grid-template-rows: 0fr; opacity: 0; margin-top: 0; padding-top: 0; border-top-color: transparent; } }
+
+/* (02/12 g, Lorenzo) cambio fluido entre ofertas: selector que se desliza + mercados que se cruzan */
+.mesa-of > .mesa-of-lista { position: relative; }
+.mo-sel { position: absolute; left: 0; top: 0; border-radius: 20px; pointer-events: none; z-index: 2;
+  border: 1px solid rgba(216,210,246,.55); box-shadow: 0 14px 34px -18px rgba(216,210,246,.35), inset 0 0 0 1px rgba(216,210,246,.18);
+  transition: transform .48s cubic-bezier(.32, .72, 0, 1), width .48s cubic-bezier(.32, .72, 0, 1), height .48s cubic-bezier(.32, .72, 0, 1); }
+.mesa-of-lista.moviendo .mesa-of-t.of-gen.abierta { border-color: var(--linea); box-shadow: none; }
+.mesa-of-merc.cambia { position: relative; overflow: hidden; transition: height .48s cubic-bezier(.32, .72, 0, 1); }
+.mesa-of-merc.cambia > .mo-merc-in.vieja { position: absolute; left: 0; right: 0; animation: mo-vieja .3s ease-out both; pointer-events: none; }
+.mesa-of-merc.cambia > .mo-merc-in.nueva .mo-merc-cab { animation: mo-baja .4s var(--sale) .06s both; }
+.mesa-of-merc.cambia > .mo-merc-in.nueva .mesa-of-t.merc { animation: mo-carta .45s var(--sale) both; animation-delay: calc(.1s + var(--k, 0) * 50ms); }
+@keyframes mo-vieja { to { opacity: 0; transform: translateY(-8px); filter: blur(2px); } }
