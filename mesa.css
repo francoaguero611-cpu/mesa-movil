@@ -744,3 +744,11 @@ html.ms-cel .mesa-of-t.of-gen { min-width: 78vw; max-width: 92vw; }
 .mesa-of-merc.cambia > .mo-merc-in.nueva .mo-merc-cab { animation: mo-baja .4s var(--sale) .06s both; }
 .mesa-of-merc.cambia > .mo-merc-in.nueva .mesa-of-t.merc { animation: mo-carta .45s var(--sale) both; animation-delay: calc(.1s + var(--k, 0) * 50ms); }
 @keyframes mo-vieja { to { opacity: 0; transform: translateY(-8px); filter: blur(2px); } }
+
+/* (05/12, Lorenzo) modo grabación: «Resultados» tachado (para Instagram) */
+.ms-res { position: relative; display: inline-block; }
+.ms-res::after { content: ""; position: absolute; left: -3%; right: -3%; top: 52%; height: .09em; min-height: 3px; border-radius: 3px; background: currentColor;
+  transform: scaleX(0); transform-origin: left center; transition: transform .45s cubic-bezier(.22,1,.36,1); }
+html.modo-priv .ms-res::after { transform: scaleX(1); }
+html.modo-priv .ms-res { opacity: .75; }
+@media (prefers-reduced-motion: reduce) { .ms-res::after { transition: none; } }

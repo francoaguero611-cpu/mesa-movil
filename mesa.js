@@ -133,7 +133,7 @@ function encabezado() {
   const ctl = $("#main .controles");
   if (ctl && $("#carr")) {
     let cab = $(".ms-cab", ctl);
-    if (!cab) { cab = document.createElement("div"); cab.className = "ms-cab"; cab.innerHTML = `<div class="vivo"><i></i><span>Última lectura: <b class="num"></b></span></div><h3>Resultados<br><b>en vivo</b><button type="button" class="ms-priv" aria-pressed="false" aria-label="Modo grabación: ocultar nombres de ofertas y campañas"></button></h3>`; ctl.prepend(cab); pintarPriv(); }
+    if (!cab) { cab = document.createElement("div"); cab.className = "ms-cab"; cab.innerHTML = `<div class="vivo"><i></i><span>Última lectura: <b class="num"></b></span></div><h3><span class="ms-res">Resultados</span><br><b>en vivo</b><button type="button" class="ms-priv" aria-pressed="false" aria-label="Modo grabación: ocultar nombres de ofertas y campañas"></button></h3>`; ctl.prepend(cab); pintarPriv(); }
     const t = ($("#hora", ctl)?.textContent || "").trim(), hh = (t.match(/\d{1,2}:\d{2}/) || [""])[0];
     const tx = /sin conexi/i.test(t) ? `sin conexión · ${hh}` : hh || "…";
     const bb = $(".vivo b", cab); if (bb && bb.textContent !== tx) bb.textContent = tx;
@@ -151,8 +151,39 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest && e.target.closest(".ms-priv"); if (!b) return;
   const on = document.documentElement.classList.toggle("modo-priv");
   try { localStorage.setItem("ms_priv", on ? "1" : "0"); } catch {}
-  pintarPriv(); if (window.MesaPriv) window.MesaPriv();
+  pintarPriv(); if (window.MesaPriv) window.MesaPriv(); sinPlata(on);
 });
+// (05/12, Lorenzo) modo grabación también borra los signos de plata («US$», «$») de toda la pantalla, para que
+// Instagram no baje el video. Se guarda el texto original de cada nodo y se devuelve al apagar el ojito.
+const SIGNO = /US\$\s?|\$\s?/g, ORIG = new Map();
+let obsPlata = null;
+function limpiarNodo(n) {
+  if (!n.nodeValue || n.nodeValue.indexOf("$") < 0) return;
+  if (n.parentNode && /^(SCRIPT|STYLE|TEXTAREA|INPUT)$/.test(n.parentNode.nodeName)) return;
+  if (!ORIG.has(n)) ORIG.set(n, n.nodeValue);
+  n.nodeValue = n.nodeValue.replace(SIGNO, "");
+}
+function barrer(raiz) {
+  if (raiz.nodeType === 3) return limpiarNodo(raiz);
+  const w = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT); let n;
+  while ((n = w.nextNode())) limpiarNodo(n);
+}
+function sinPlata(on) {
+  if (on) {
+    barrer(document.body);
+    if (!obsPlata) {
+      obsPlata = new MutationObserver((ms) => { for (const m of ms) { if (m.type === "characterData") limpiarNodo(m.target); else m.addedNodes.forEach(barrer); } });
+      obsPlata.observe(document.body, { childList: true, subtree: true, characterData: true });
+    }
+  } else {
+    if (obsPlata) { obsPlata.disconnect(); obsPlata = null; }
+    ORIG.forEach((v, n) => { if (n.isConnected && n.nodeValue.indexOf("$") < 0) n.nodeValue = v; });
+    ORIG.clear();
+  }
+}
+if (document.documentElement.classList.contains("modo-priv")) {
+  if (document.body) sinPlata(true); else document.addEventListener("DOMContentLoaded", () => sinPlata(true));
+}
 
 // ---------- 6) entradas al deslizar ----------
 let io = null;
