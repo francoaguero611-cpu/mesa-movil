@@ -155,7 +155,7 @@ document.addEventListener("click", (e) => {
 });
 // (05/12, Lorenzo) modo grabación también borra los signos de plata («US$», «$») de toda la pantalla, para que
 // Instagram no baje el video. Se guarda el texto original de cada nodo y se devuelve al apagar el ojito.
-const SIGNO = /US\$\s?|\$\s?/g, ORIG = new Map();
+const SIGNO = /\$/g, ORIG = new Map();
 let obsPlata = null;
 function limpiarNodo(n) {
   if (!n.nodeValue || n.nodeValue.indexOf("$") < 0) return;
