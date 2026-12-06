@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Ofertas · Ecom Hust</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+:root{--bg:#09090b;--panel:#141418;--linea:rgba(255,255,255,.08);--linea2:rgba(255,255,255,.14);--tx:#f1f1f3;--tx2:#b9b9c2;--mut:#8a8a94;
+ --torna:linear-gradient(115deg,#eef5b8 0%,#d8d2f6 42%,#c6ecdf 72%,#f3f1c9 100%);--fuego:linear-gradient(135deg,#ffb340,#ff6b3d 48%,#ff2f57);
+ --bien:#8fe3bf;--mal:#f59aa6;--ojo:#f1d58a;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 "Geist",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1200px;margin:0 auto;padding:clamp(22px,4vw,44px) max(3vw,14px)}
+h1{font-size:clamp(28px,4.4vw,40px);line-height:1.05;margin:0;font-weight:600;text-wrap:balance}
+h1 b{background:var(--torna);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub0{color:var(--tx2);margin:8px 0 0;font-size:15px}
+.barra{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding:12px 0;margin:14px 0 16px;background:var(--bg);border-bottom:1px solid var(--linea)}
+.tabs{display:flex;gap:4px;padding:4px;border:1px solid var(--linea2);border-radius:999px}
+.tabs button{appearance:none;border:0;background:none;color:var(--tx2);font:500 14px "Geist",sans-serif;padding:8px 14px;border-radius:999px;cursor:pointer;min-height:38px}
+.tabs button[aria-pressed=true]{background:var(--torna);color:#111114}
+.estado{font-size:13px;color:var(--mut)}
+.estado.vivo::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--bien);margin-right:6px;vertical-align:1px}
+.grupo{margin:22px 0 10px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.grupo h2{font-size:19px;margin:0}
+.grupo span{color:var(--mut);font-size:13.5px}
+.ofs{display:grid;gap:12px}
+.of{display:grid;grid-template-columns:62px minmax(0,1fr) 300px;background:var(--panel);border:1px solid var(--linea);border-radius:18px;overflow:hidden;transition:border-color .25s}
+.of[data-v=va]{border-color:color-mix(in srgb,var(--bien) 60%,transparent)}
+.of[data-v=no_va]{border-color:color-mix(in srgb,var(--mal) 60%,transparent)}
+.voto{display:flex;flex-direction:column;gap:8px;padding:16px 10px;border-right:1px solid var(--linea);align-items:center}
+.vb{width:44px;height:44px;border-radius:50%;border:1px solid var(--linea2);background:transparent;color:var(--mut);font-size:19px;display:grid;place-items:center;transition:background .2s,color .2s,transform .15s}
+button.vb{cursor:pointer}button.vb:active{transform:scale(.94)}
+.vb.va.on{background:var(--bien);color:#062b1c;border-color:transparent}
+.vb.no_va.on{background:var(--mal);color:#3a0710;border-color:transparent}
+.cuerpo{padding:clamp(14px,2.4vw,20px);display:grid;gap:12px}
+.porque{padding:16px;border-left:1px solid var(--linea);display:flex;flex-direction:column;gap:8px}
+.porque small{font-size:12.5px;color:var(--mut)}
+.porque p{margin:0;font-size:15px;white-space:pre-wrap}
+.porque p.gris{color:var(--mut)}
+textarea{flex:1;min-height:120px;width:100%;resize:vertical;background:rgba(255,255,255,.03);border:1px solid var(--linea2);border-radius:12px;color:var(--tx);font:15px/1.5 "Geist",sans-serif;padding:10px 12px}
+.vb:focus-visible,textarea:focus-visible,.btns a:focus-visible,.tabs button:focus-visible{outline:2px solid #d8d2f6;outline-offset:2px}
+.cab{display:flex;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;align-items:flex-end}
+.cab h3{margin:2px 0 0;font-size:20px;line-height:1.15}
+.tag{font-family:"Geist Mono",monospace;font-size:12.5px;color:var(--mut)}
+.nums{display:flex;gap:18px}
+.nums div{text-align:right}
+.nums small{display:block;font-size:12px;color:var(--mut)}
+.nums strong{font-size:20px;font-weight:600;white-space:nowrap}
+.texto{display:grid;gap:4px;margin:0;padding:0;list-style:none}
+.texto li{color:var(--tx2);font-size:14.5px}
+.texto b{color:var(--tx);font-weight:600}
+.btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.btns a{display:flex;align-items:center;justify-content:center;min-height:52px;padding:10px;border-radius:12px;border:1px solid var(--linea2);color:var(--tx);text-decoration:none;font-weight:600;font-size:15px;text-align:center}
+.btns a:hover{background:rgba(127,127,127,.12)}
+.btns a.prin{background:var(--fuego);border:0;color:#1a0b06}
+.btns .no{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:12px;border:1px dashed var(--linea2);color:var(--mut);font-size:14px}
+.falta{color:var(--mal);font-size:13px}
+.vacio{background:var(--panel);border:1px solid var(--linea);border-radius:18px;padding:24px;color:var(--tx2)}
+.vacio code{font-family:"Geist Mono",monospace;font-size:13px;background:rgba(255,255,255,.06);padding:2px 6px;border-radius:6px;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+@media(max-width:900px){.of{grid-template-columns:1fr}.voto{order:2;flex-direction:row;border-right:0;border-top:1px solid var(--linea);padding:12px 16px}.porque{order:3;border-left:0;padding-top:0}textarea{min-height:90px}}
+@media(max-width:560px){.btns{grid-template-columns:1fr}.nums{width:100%;justify-content:space-between}.nums div{text-align:left}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="titulo">Ofertas</h1>
+  <p class="sub0" id="sub0"></p>
+  <div class="barra" id="barra" hidden>
+    <div class="tabs" id="tabs" role="group" aria-label="Filtrar"></div>
+    <span class="estado" id="estado"></span>
+  </div>
+  <main id="main"><div class="vacio">Cargando…</div></main>
+</div>
+<script>
+{
+const API = 'https://tppcpnfzcxxusdhrlmdx.supabase.co/rest/v1/rpc/';
+const KEY = 'sb_publishable_Je1VD1nSXjfj3aaQDQ98Xw_QjPWycAd';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => Number(n || 0).toLocaleString('es-AR');
+const ok = u => /^https:\/\/\S+\.\S+/.test(u || '');
+const fecha = s => { const d = new Date(s); return d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' }); };
+async function rpc(fn, body) {
+  const r = await fetch(API + fn, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const t = await r.text(); const j = t ? JSON.parse(t) : null;
+  if (!r.ok) throw new Error((j && j.message) || 'Error');
+  return j;
+}
+function bib(u, pais) {
+  let q; try { q = new URL(u).searchParams; } catch (e) { return ''; }
+  const c = (q.get('country') || '').toUpperCase(), p = (pais || '').toUpperCase();
+  if (!q.get('view_all_page_id')) return 'El link de la Biblioteca no es por página';
+  if (!c) return 'El link de la Biblioteca no tiene país';
+  if (c !== 'ALL' && p && c !== p) return `La Biblioteca abre filtrada en ${c}, no en ${p}`;
+  return '';
+}
+const btn = (u, t, cls) => ok(u) ? `<a class="${cls || ''}" href="${esc(u)}" target="_blank" rel="noopener">${t} ↗</a>` : `<span class="no">Sin ${t.toLowerCase()}</span>`;
+
+// Modo: #m=<clave> la guarda (mentor); #<código> = alumno
+let hash = location.hash.slice(1), clave = null;
+try { clave = localStorage.getItem('oa_clave'); } catch (e) {}
+if (hash.startsWith('m=')) { clave = hash.slice(2); try { localStorage.setItem('oa_clave', clave); } catch (e) {} history.replaceState(null, '', location.pathname); hash = ''; }
+const codigo = /^[0-9a-f]{24}$/.test(hash) ? hash : '';
+const mentor = !codigo && !!clave;
+
+let L = [], filtro = 'pendiente', armadoIds = '';
+const editando = new Set(), tg = {};
+
+function tarjeta(x) {
+  const o = x.datos || {}, err = bib(o.link_biblioteca, o.pais_codigo), v = x.estado;
+  const voto = mentor
+    ? `<button class="vb va ${v === 'va' ? 'on' : ''}" type="button" data-id="${x.id}" data-v="va" aria-label="Va" aria-pressed="${v === 'va'}">✓</button><button class="vb no_va ${v === 'no_va' ? 'on' : ''}" type="button" data-id="${x.id}" data-v="no_va" aria-label="No va" aria-pressed="${v === 'no_va'}">✗</button>`
+    : `<span class="vb va ${v === 'va' ? 'on' : ''}">✓</span><span class="vb no_va ${v === 'no_va' ? 'on' : ''}">✗</span>`;
+  const porque = mentor
+    ? `<small>Por qué sí / por qué no</small><textarea data-id="${x.id}" placeholder="Ej.: va, dolor físico y casi nada en español">${esc(x.porque)}</textarea><small id="g${x.id}"></small>`
+    : `<small>${v === 'pendiente' ? 'Todavía sin revisar' : 'Devolución de ' + esc(x.para)}</small><p class="${x.porque ? '' : 'gris'}">${esc(x.porque || (v === 'va' ? 'Va.' : v === 'no_va' ? 'No va.' : 'Cuando la revisemos, acá vas a ver si va o no y por qué.'))}</p>`;
+  return `<article class="of" id="o${x.id}" data-v="${esc(v)}">
+    <div class="voto">${voto}</div>
+    <div class="cuerpo">
+      <div class="cab"><div><span class="tag">${mentor ? esc(x.alumno) + ' · ' : ''}${esc(o.nicho)} · ${esc(o.mercado_origen)} · ${fecha(x.creado)}</span><h3>${esc(o.nombre)}</h3></div>
+        <div class="nums"><div><small>Anuncios</small><strong>${fmt(o.anuncios_activos)}</strong></div><div><small>Días</small><strong>${fmt(o.dias_corriendo)}</strong></div><div><small>Precio</small><strong>${esc(o.precio)}</strong></div></div></div>
+      <ul class="texto">
+        <li><b>Qué es:</b> ${esc(o.que_es)}</li><li><b>A quién:</b> ${esc(o.a_quien)}</li><li><b>Problema:</b> ${esc(o.problema)}</li>
+        <li><b>Mecanismo único:</b> ${esc(o.mecanismo)}</li><li><b>Por qué la elegí:</b> ${esc(o.por_que)}</li>
+      </ul>
+      <div class="btns">${btn(o.link_biblioteca, 'Biblioteca de anuncios', 'prin')}${btn(o.link_landing, 'Landing')}${btn(o.link_fanpage, 'Fanpage')}</div>
+      ${err ? `<div class="falta">✗ ${esc(err)}</div>` : ''}
+    </div>
+    <div class="porque">${porque}</div>
+  </article>`;
+}
+
+function tabs() {
+  const n = e => L.filter(x => e === 'todas' || (e === 'revisadas' ? x.estado !== 'pendiente' : x.estado === e)).length;
+  const T = [['pendiente', 'Sin revisar'], ['revisadas', 'Revisadas'], ['todas', 'Todas']];
+  $('tabs').innerHTML = T.map(([k, t]) => `<button type="button" data-f="${k}" aria-pressed="${filtro === k}">${t} ${n(k)}</button>`).join('');
+}
+function visibles() { return L.filter(x => filtro === 'todas' || (filtro === 'revisadas' ? x.estado !== 'pendiente' : x.estado === filtro)); }
+
+function render() {
+  tabs();
+  const V = visibles();
+  const ids = V.map(x => x.id).join(',');
+  if (mentor && ids === armadoIds && editando.size) return;  // no pisar lo que estás escribiendo
+  armadoIds = ids;
+  if (!V.length) { $('main').innerHTML = `<div class="vacio">${filtro === 'pendiente' ? 'No hay ofertas sin revisar.' : 'Nada por acá todavía.'}</div>`; return; }
+  const grupos = {};
+  V.forEach(x => { const k = mentor ? x.alumno : fecha(x.creado); (grupos[k] = grupos[k] || []).push(x); });
+  $('main').innerHTML = Object.entries(grupos).map(([k, xs]) =>
+    `<div class="grupo"><h2>${esc(mentor ? k : 'Subidas el ' + k)}</h2><span>${xs.length} ${xs.length === 1 ? 'oferta' : 'ofertas'}</span></div><div class="ofs">${xs.map(tarjeta).join('')}</div>`).join('');
+}
+
+async function cargar() {
+  try {
+    if (mentor) L = await rpc('oa_mentor_todas', { p_clave: clave });
+    else { const d = await rpc('oa_mias', { p_codigo: codigo }); if (!d) throw new Error('Este link no es válido. Pedile a tu Claude el link de tus ofertas.'); L = d.ofertas; $('titulo').innerHTML = `Ofertas de <b>${esc(d.alumno)}</b>`; }
+    render();
+    $('barra').hidden = false;
+    $('estado').textContent = mentor ? 'Lo que marcás lo ve el alumno al instante' : 'Se actualiza solo';
+    $('estado').className = 'estado vivo';
+  } catch (e) {
+    if (mentor && /Clave/.test(e.message)) { try { localStorage.removeItem('oa_clave'); } catch (_) {} }
+    $('main').innerHTML = `<div class="vacio">${esc(e.message)}</div>`;
+  }
+}
+
+async function guardar(id) {
+  const x = L.find(y => y.id === id); if (!x) return;
+  const g = $('g' + id); if (g) g.textContent = 'Guardando…';
+  try { await rpc('oa_mentor_revisar', { p_clave: clave, p_id: id, p_estado: x.estado, p_porque: x.porque }); if (g) g.textContent = 'Guardado ✓'; }
+  catch (e) { if (g) g.textContent = 'No se guardó: ' + e.message; }
+}
+
+document.addEventListener('click', e => {
+  const f = e.target.closest('.tabs button'); if (f) { filtro = f.dataset.f; armadoIds = ''; editando.clear(); render(); return; }
+  const b = e.target.closest('button.vb'); if (!b || !mentor) return;
+  const id = +b.dataset.id, x = L.find(y => y.id === id); if (!x) return;
+  x.estado = x.estado === b.dataset.v ? 'pendiente' : b.dataset.v;
+  const a = $('o' + id); a.dataset.v = x.estado;
+  a.querySelectorAll('button.vb').forEach(z => { const on = z.dataset.v === x.estado; z.classList.toggle('on', on); z.setAttribute('aria-pressed', on); });
+  tabs(); guardar(id);
+});
+document.addEventListener('input', e => {
+  if (!mentor || !e.target.matches('.porque textarea')) return;
+  const id = +e.target.dataset.id, x = L.find(y => y.id === id); if (!x) return;
+  x.porque = e.target.value; editando.add(id);
+  clearTimeout(tg[id]); tg[id] = setTimeout(() => { guardar(id); }, 700);
+});
+document.addEventListener('focusout', e => { if (e.target.matches('.porque textarea')) setTimeout(() => editando.delete(+e.target.dataset.id), 1500); });
+
+if (mentor) { $('titulo').innerHTML = 'Ofertas de <b>alumnos</b>'; $('sub0').textContent = 'Tocá ✓ si va o ✗ si no va, y escribí por qué. Se guarda solo y el alumno lo ve en su página.'; }
+else if (codigo) { filtro = 'todas'; $('sub0').textContent = 'Acá ves las ofertas que subiste y la devolución de cada una. Guardá este link.'; }
+if (!mentor && !codigo) $('main').innerHTML = '<div class="vacio">Abrí el link que te dio tu Claude al subir las ofertas.</div>';
+else { cargar(); setInterval(() => { if (!document.hidden && !editando.size) cargar(); }, mentor ? 30000 : 15000); document.addEventListener('visibilitychange', () => { if (!document.hidden) cargar(); }); }
+addEventListener('hashchange', () => location.reload());
+}
+</script>
+</body>
+</html>
