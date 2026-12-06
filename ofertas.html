@@ -79,15 +79,14 @@ textarea{flex:1;min-height:120px;width:100%;resize:vertical;background:rgba(255,
 </div>
 <script>
 {
-const API = 'https://tppcpnfzcxxusdhrlmdx.supabase.co/rest/v1/rpc/';
-const KEY = 'sb_publishable_Je1VD1nSXjfj3aaQDQ98Xw_QjPWycAd';
+const API = 'https://tppcpnfzcxxusdhrlmdx.supabase.co/functions/v1/ofertas-alumnos';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = n => Number(n || 0).toLocaleString('es-AR');
 const ok = u => /^https:\/\/\S+\.\S+/.test(u || '');
 const fecha = s => { const d = new Date(s); return d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' }); };
 async function rpc(fn, body) {
-  const r = await fetch(API + fn, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ accion: fn }, body)) });
   const t = await r.text(); const j = t ? JSON.parse(t) : null;
   if (!r.ok) throw new Error((j && j.message) || 'Error');
   return j;
@@ -158,8 +157,8 @@ function render() {
 
 async function cargar() {
   try {
-    if (mentor) L = await rpc('oa_mentor_todas', { p_clave: clave });
-    else { const d = await rpc('oa_mias', { p_codigo: codigo }); if (!d) throw new Error('Este link no es válido. Pedile a tu Claude el link de tus ofertas.'); L = d.ofertas; $('titulo').innerHTML = `Ofertas de <b>${esc(d.alumno)}</b>`; }
+    if (mentor) L = await rpc('mentor_todas', { p_clave: clave });
+    else { const d = await rpc('mias', { p_codigo: codigo }); if (!d) throw new Error('Este link no es válido. Pedile a tu Claude el link de tus ofertas.'); L = d.ofertas; $('titulo').innerHTML = `Ofertas de <b>${esc(d.alumno)}</b>`; }
     render();
     $('barra').hidden = false;
     $('estado').textContent = mentor ? 'Lo que marcás lo ve el alumno al instante' : 'Se actualiza solo';
@@ -173,7 +172,7 @@ async function cargar() {
 async function guardar(id) {
   const x = L.find(y => y.id === id); if (!x) return;
   const g = $('g' + id); if (g) g.textContent = 'Guardando…';
-  try { await rpc('oa_mentor_revisar', { p_clave: clave, p_id: id, p_estado: x.estado, p_porque: x.porque }); if (g) g.textContent = 'Guardado ✓'; }
+  try { await rpc('mentor_revisar', { p_clave: clave, p_id: id, p_estado: x.estado, p_porque: x.porque }); if (g) g.textContent = 'Guardado ✓'; }
   catch (e) { if (g) g.textContent = 'No se guardó: ' + e.message; }
 }
 
