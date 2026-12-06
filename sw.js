@@ -1,5 +1,5 @@
 /* Service worker — Dashboard Lorenzo */
-const VERSION = "dash-v200";
+const VERSION = "dash-v201";
 const SHELL = ["./", "index.html", "styles.css?v=60", "app.js?v=165", "glass.css?v=12", "liquid.js?v=2", "pulido.css?v=1", "pulido.js?v=2", "mesa.css?v=35", "mesa.js?v=27", "movil.css?v=8", "movil.js?v=7", "demo.js?v=37", "manifest.webmanifest", "avisos.css?v=2", "avisos.js?v=3",
   "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
 // Cazador (antes Buscador de ofertas): se guarda aparte y sin trabar la instalación si algún archivo falta en el hosting.
@@ -19,6 +19,7 @@ self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;                       // nunca tocar escrituras
   const url = new URL(req.url);
+  if (url.pathname.endsWith("/ofertas.html")) return;     // (06/12) ofertas de alumnos: siempre red, fuera de la app
 
   // API: red primero; si falla, la última respuesta guardada (solo lecturas).
   if (url.host === API_HOST) {
