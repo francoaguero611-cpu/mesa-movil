@@ -1019,19 +1019,44 @@ function pintarAvisos() {
 }
 
 // ---------- carrusel ----------
+// (19/12, Lorenzo) «profit real»: en «Todas», a la ganancia se le descuentan los gastos de la sección Gastos (IA y herramientas:
+// APIMart, ElevenLabs, Gemini, AWS, RunPod + suscripciones fijas) del mismo período. La sección Gastos queda igual.
+// Por oferta/mercado no se descuenta (esos gastos son de toda la empresa). Se trae de la Edge Function «gastos» y se guarda 10 min.
+const GIA = {};
+function fechasPeriodo(p) {
+  const h = isoAR(new Date()), menos = (n) => new Date(Date.parse(h + "T12:00:00Z") - n * 86400e3).toISOString().slice(0, 10);
+  if (p === "hoy") return [h, h]; if (p === "ayer") return [menos(1), menos(1)]; if (p === "3d") return [menos(2), h];
+  const r = /^r:(\d{4}-\d{2}-\d{2}):(\d{4}-\d{2}-\d{2})$/.exec(p || ""); return r ? [r[1], r[2]] : null;
+}
+function gastosIA(p) {
+  const f = fechasPeriodo(p); if (!f) return null;
+  const k = f.join(":"), c = GIA[k];
+  if (c && (c.st === "cargando" || Date.now() - c.t < 600e3)) return c.st === "ok" ? c : null;
+  GIA[k] = { st: "cargando", t: Date.now() };
+  fetch(`https://tppcpnfzcxxusdhrlmdx.supabase.co/functions/v1/gastos?accion=ver&desde=${f[0]}&hasta=${f[1]}`, { cache: "no-store", headers: { "x-app-clave": clave() } })
+    .then((r) => r.ok ? r.json() : Promise.reject(new Error("HTTP " + r.status)))
+    .then((d) => { GIA[k] = { st: "ok", t: Date.now(), total: +d.total || 0, servicios: (d.servicios || []).filter((x) => x.total > 0) }; if (S.periodo === p) pintarCarrusel(); })
+    .catch(() => { GIA[k] = { st: "error", t: Date.now() - 540e3 }; }); // reintenta al minuto
+  return null;
+}
 function metricasHTML(g) {
   // (06/11, Lorenzo) diseño «Mesa»: fila 1 grande (Ganancia neta, Facturación, ROAS, Margen) + fila 2 bajita (Gasto, CPA, Ticket, % Post-compra).
   // La comparación con ayer (window.MesaTend) aparece solo cuando hay datos de ayer a la misma hora; si no, no se muestra nada inventado.
-  const m = g.metricas || {};
+  let m = g.metricas || {};
+  const ganBruta = m.ganancia;
+  const gia = g.clave === "todas" && !S.ofSel && ganBruta != null ? gastosIA(S.periodo) : null;
+  if (gia) { const neta = Math.round((ganBruta - gia.total) * 100) / 100; m = { ...m, ganancia: neta, margen: m.facturacion ? neta / m.facturacion : m.margen }; }
   const gan = m.ganancia;
+  const giaTit = gia ? esc(gia.servicios.map((x) => `${x.nombre} US$ ${NF2.format(x.total)}`).join(" · ")) : "";
+  const giaSub = gia ? `<div class="sub num" title="${giaTit}">ya descontados ${usdG(gia.total)} de IA y herramientas (antes ${usdG(ganBruta)})</div>` : "";
   const tend = (campo, valor, neutro) => (window.MesaTend ? window.MesaTend(g, campo, valor, neutro) : "");
   const c = (lbl, val, cls, campo, valor, neutro) => `<div class="met boceto ${cls || ""}"><div class="lbl">${lbl}</div><div class="v-fila"><div class="val num">${val}</div>${campo ? tend(campo, valor, neutro) : ""}</div></div>`;
   return `
     <div class="mesa-fila1">
-      ${c("Ganancia neta", usdG(gan), "heroe " + (gan == null ? "" : gan < 0 ? "neg" : "gana"), "ganancia", gan)}
+      ${c("Ganancia neta", usdG(gan), "heroe " + (gan == null ? "" : gan < 0 ? "neg" : "gana"), "ganancia", ganBruta).replace(/<\/div>$/, giaSub + "</div>")}
       ${c("Facturación", usdG(m.facturacion), "", "facturacion", m.facturacion)}
       ${c("ROAS", `<span class="roas chip-roas">${roasTx(m.roas)}</span>`, "k-blanca", "roas", m.roas)}
-      ${c("Margen", pct(m.margen), "k-blanca", "margen", m.margen)}
+      ${c("Margen", pct(m.margen), "k-blanca", "margen", (g.metricas || {}).margen)}
     </div>
     <div class="mesa-fila2">
       ${c("Gasto en Meta", usdG(m.gasto), "ancha", "gasto", m.gasto, true)}
