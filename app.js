@@ -1102,8 +1102,7 @@ function secundariasHTML(g) {
   // (19/12, Lorenzo) «Ventas» pasó a la fila principal; acá van el Post-venta ×N y el costo de IA del período
   const gia = g.clave === "todas" && !S.ofSel ? gastosIA(S.periodo) : null;
   const M = [["Post-venta", xTx(m0.post_x), m0.post_por_venta != null ? `+${usdG(m0.post_por_venta)} por venta` : "(front + post) ÷ front"],
-    ["Profit neto por venta", (() => { const gn = m0.ganancia == null ? null : m0.ganancia - (gia ? gia.total : 0); return m0.ventas && gn != null ? usdG(gn / m0.ventas) : "—"; })(),
-      gia ? "ganancia neta (sin IA) ÷ ventas" : "ganancia neta ÷ ventas"],
+    ["Profit neto por venta", m0.ventas && m0.ganancia != null ? usdG(m0.ganancia / m0.ventas) : "—", "(facturación − comisiones − Meta) ÷ ventas"],
     ["Costo de IA", gia ? usdG(gia.total) : (g.clave === "todas" && !S.ofSel ? "…" : "—"), gia ? (gia.servicios.slice(0, 3).map((x) => `${x.nombre} ${NF0.format(x.total)}`).join(" · ") || "herramientas y suscripciones") : "solo en «Todas»"],
     ["US$ post-venta", u(m0.usd_post), "OTO + downsells"], ["Post-venta por venta", u(m0.post_por_venta), "post ÷ ventas front"],
     ["Ticket con post-venta", u(m0.ticket_post), "(front + post) ÷ ventas"],
