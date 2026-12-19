@@ -1053,7 +1053,7 @@ function metricasHTML(g) {
   const c = (lbl, val, cls, campo, valor, neutro) => `<div class="met boceto ${cls || ""}"><div class="lbl">${lbl}</div><div class="v-fila"><div class="val num">${val}</div>${campo ? tend(campo, valor, neutro) : ""}</div></div>`;
   return `
     <div class="mesa-fila1">
-      ${c("Ganancia neta", usdG(gan), "heroe " + (gan == null ? "" : gan < 0 ? "neg" : "gana"), "ganancia", ganBruta).replace(/<\/div>$/, giaSub + "</div>")}
+      ${c("Ganancia neta", usdG(gan), "heroe " + (gan == null ? "" : gan < 0 ? "neg" : "gana"), "ganancia", ganBruta)}
       ${c("Facturación", usdG(m.facturacion), "", "facturacion", m.facturacion)}
       ${c("ROAS", `<span class="roas chip-roas">${roasTx(m.roas)}</span>`, "k-blanca", "roas", m.roas)}
       ${c("Margen", pct(m.margen), "k-blanca", "margen", (g.metricas || {}).margen)}
@@ -1062,7 +1062,7 @@ function metricasHTML(g) {
       ${c("Gasto en Meta", usdG(m.gasto), "ancha", "gasto", m.gasto, true)}
       ${c("CPA", m.ventas ? usdG(m.gasto / m.ventas) : "—")}
       ${c("Ticket promedio", m.ventas ? usdG(m.facturacion / m.ventas) : "—")}
-      ${c("Ventas", m.ventas != null ? ent(m.ventas) : "—", "", "ventas", m.ventas)}
+      ${c("Ventas", m.ventas != null ? ent(m.ventas) : "—", "", "ventas", m.ventas).replace(/<\/div>$/, `<div class="sub num pv-sub">compras reales</div></div>`)}
     </div>
     ${S.secAbierto ? secundariasHTML(g) : ""}
     <div class="sec-fila"><button type="button" class="sec-link" data-sec aria-expanded="${!!S.secAbierto}">${S.secAbierto ? "Ocultar métricas secundarias" : "Ver métricas secundarias"}<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>`;
