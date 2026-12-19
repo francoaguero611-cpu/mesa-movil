@@ -1062,7 +1062,7 @@ function metricasHTML(g) {
       ${c("Gasto en Meta", usdG(m.gasto), "ancha", "gasto", m.gasto, true)}
       ${c("CPA", m.ventas ? usdG(m.gasto / m.ventas) : "—")}
       ${c("Ticket promedio", m.ventas ? usdG(m.facturacion / m.ventas) : "—")}
-      ${postVentaHTML(m)}
+      ${c("Ventas", m.ventas != null ? ent(m.ventas) : "—", "", "ventas", m.ventas)}
     </div>
     ${S.secAbierto ? secundariasHTML(g) : ""}
     <div class="sec-fila"><button type="button" class="sec-link" data-sec aria-expanded="${!!S.secAbierto}">${S.secAbierto ? "Ocultar métricas secundarias" : "Ver métricas secundarias"}<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>`;
@@ -1099,7 +1099,10 @@ function secundariasHTML(g) {
   const m0 = g.metricas || {};
   // (06/11, Lorenzo) por orden de importancia
   // (16/11, Lorenzo) bloque post-venta después de Ventas: US$ post-venta, por venta, ticket con post-venta, % clientes, % de la facturación, % Order bump
-  const M = [["Ventas", m0.ventas != null ? ent(m0.ventas) : "—", "compras reales"],
+  // (19/12, Lorenzo) «Ventas» pasó a la fila principal; acá van el Post-venta ×N y el costo de IA del período
+  const gia = g.clave === "todas" && !S.ofSel ? gastosIA(S.periodo) : null;
+  const M = [["Post-venta", xTx(m0.post_x), m0.post_por_venta != null ? `+${usdG(m0.post_por_venta)} por venta` : "(front + post) ÷ front"],
+    ["Costo de IA", gia ? usdG(gia.total) : (g.clave === "todas" && !S.ofSel ? "…" : "—"), gia ? (gia.servicios.slice(0, 3).map((x) => `${x.nombre} ${NF0.format(x.total)}`).join(" · ") || "herramientas y suscripciones") : "solo en «Todas»"],
     ["US$ post-venta", u(m0.usd_post), "OTO + downsells"], ["Post-venta por venta", u(m0.post_por_venta), "post ÷ ventas front"],
     ["Ticket con post-venta", u(m0.ticket_post), "(front + post) ÷ ventas"],
     ["% clientes con post-venta", m0.pct_post != null ? pct1(m0.pct_post) : "—", m0.con_post != null ? `${ent(m0.con_post)} de ${ent(m0.ventas_principales ?? m0.ventas)} ventas` : ""],
