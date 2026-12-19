@@ -377,8 +377,10 @@ html body .filtro-camp .ms-oferta { flex: 0 1 180px; min-width: 130px; min-heigh
 html body .filtro-camp .btn.chico, html body .filtro-camp .toggle-chico { white-space: nowrap; }
 
 /* «Qué hacer» fija a la derecha; sin el relojito por campaña (el historial está en la isla) */
-html body .riel-reloj { display: none !important; }
-html body .tabla-con-reloj { display: block; }
+/* (19/12) el riel vuelve, ahora con el ícono «abrir en Meta» por campaña */
+html body .tabla-con-reloj { display: flex; align-items: stretch; }
+html body .tabla-con-reloj > .tabla-caja { flex: 1 1 auto; min-width: 0; }
+html body .btn-irmeta { text-decoration: none; }
 html body .camp th.c-que_hacer, html body .camp td.c-que_hacer { position: sticky; right: 0; z-index: 2; text-align: right; min-width: 150px; box-shadow: -14px 0 16px -16px rgba(0,0,0,.9); }
 html body .camp th.c-que_hacer { z-index: 4; }
 html body .camp td.c-que_hacer .chip-ac { border-radius: 999px; font-family: var(--f-texto); font-weight: 500; }

@@ -1667,13 +1667,17 @@ function abrirBurbuja(ancla, clave, html, clase = "") {
 // actividad de Meta, 7 días) con métricas del día hasta la hora del cambio vs. desde el cambio hasta el siguiente (o ahora).
 const CACHE_HIST = new Map();
 const RELOJ_SVG = `<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="12" cy="12.5" r="8.6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 7.6 V12.6 L15.4 14.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const IRMETA_SVG = `<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M13.5 4.5 H19.5 V10.5 M19.2 4.8 L11 13 M17 14 V18.5 A1.5 1.5 0 0 1 15.5 20 H5.5 A1.5 1.5 0 0 1 4 18.5 V8.5 A1.5 1.5 0 0 1 5.5 7 H10" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 function pintarRiel() {
   const riel = $("#riel-reloj"), cont = $("#tabla-scroll"); if (!riel || !cont) return;
   const base = riel.getBoundingClientRect().top;
   riel.innerHTML = $$("tr.fila.nivel-0", cont).map((tr) => {
     const id = tr.dataset.k.slice(tr.dataset.k.indexOf(":") + 1), c = campanaPorId(id); if (!c) return "";
     const r = tr.getBoundingClientRect();
-    return `<button type="button" class="btn-reloj" data-reloj="${esc(id)}" style="top:${Math.round(r.top - base + r.height / 2 - 15)}px" aria-label="Historial de cambios de ${esc(c.nombre)}" title="Historial de cambios">${RELOJ_SVG}</button>`;
+    // (19/12, Lorenzo) en el lugar del relojito: ícono «abrir afuera» que lleva a la campaña en el Administrador de anuncios de Meta
+    const act = String(c.act || "").replace(/^act_/, "");
+    const url = `https://adsmanager.facebook.com/adsmanager/manage/campaigns?act=${encodeURIComponent(act)}&selected_campaign_ids=${encodeURIComponent(id)}`;
+    return `<a class="btn-reloj btn-irmeta" href="${esc(url)}" target="_blank" rel="noopener" style="top:${Math.round(r.top - base + r.height / 2 - 15)}px" aria-label="Abrir ${esc(c.nombre)} en el Administrador de Meta" title="Abrir en Meta">${IRMETA_SVG}</a>`;
   }).join("");
 }
 window.addEventListener("resize", () => pintarRiel());
