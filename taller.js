@@ -69,7 +69,7 @@ const SERV = {
   impultienda: ["Impultienda", "tienda, landing, checkout", "#a78bfa", null],
   shopify: ["Shopify", "tienda", "#95bf47", null],
   stripe: ["Stripe", "cobros", "#635bff", null],
-  utmify: ["UTMify", "tracking", "#22d3ee", null],
+  utmify: ["UTM", "tracking", "#22d3ee", null],
   canva: ["Canva", "diseño de entregables", "#00c4cc", null],
 };
 const servDe = (k) => SERV[k] || [k.charAt(0).toUpperCase() + k.slice(1), "", "#9ca3af", null];

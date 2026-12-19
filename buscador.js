@@ -354,7 +354,7 @@ function demoPedidos() {
         it(50, "oferta", "Leí la oferta: quiz de 12 preguntas que termina en plan + 5 videos top", { oferta: A.etiqueta, paso: "listo" }),
         it(41, "landing", "Tienda walking-yoga-en, US$ 24,99, checkout «Acceder ahora»", { oferta: A.etiqueta, paso: "listo", links: { landing: lnk.landing } }),
         it(37, "pixel", "Pixel 1126243803161942 nuevo, solo en la tienda", { oferta: A.etiqueta, paso: "listo" }),
-        it(35, "tracking", "CAPI y UTMify conectados", { oferta: A.etiqueta, paso: "listo" }),
+        it(35, "tracking", "CAPI y UTM (url_tags) conectados", { oferta: A.etiqueta, paso: "listo" }),
         it(33, "dominio", "walking-yoga-en.impultienda.com verificado", { oferta: A.etiqueta, paso: "listo" }),
         it(30, "oferta", "VSL de 14 min + 5 videos top", { oferta: Bb.etiqueta, paso: "listo" }),
         it(24, "guiones", "5 guiones apegados a los originales (hook con voz desde el cuadro 0)", { oferta: A.etiqueta, paso: "listo" }),

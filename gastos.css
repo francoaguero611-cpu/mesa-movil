@@ -121,3 +121,22 @@
   .gst-per { width: 100%; } .gst-per button { flex: 1; padding: 6px 4px; }
   .gst-fechas { width: 100%; } .gst-fechas label { flex: 1; } .gst-fechas input { flex: 1; min-width: 0; }
 }
+
+/* Detalle por clip (19/12): registro de cada pedido a APIMart (gastos_gen) */
+.gst-clips > summary { cursor: pointer; font: 600 15px var(--f-titulo); color: var(--tx, #f1f1f3); list-style: none; }
+.gst-clips > summary::-webkit-details-marker { display: none; }
+.gst-clips > summary::before { content: "▸"; display: inline-block; margin-right: 8px; color: var(--mut, #8a8a94); transition: transform .15s; }
+.gst-clips[open] > summary::before { transform: rotate(90deg); }
+.gst-clips > summary small { font-weight: 400; color: var(--mut-2, #75757f); margin-left: 6px; font-size: 12.5px; }
+.gst-clips-in { display: grid; gap: 12px; margin-top: 14px; }
+.gst-clips-tot { display: flex; gap: 8px 18px; flex-wrap: wrap; font-size: 13px; color: var(--tx-2, #b9b9c2); }
+.gst-clips-tot b { color: var(--tx, #f1f1f3); font-weight: 600; }
+.gst-clips-res { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.gst-tabla { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.gst-tabla th { text-align: left; font-weight: 500; color: var(--mut-2, #75757f); padding: 5px 8px; border-bottom: 1px solid var(--g-borde, rgba(255,255,255,.07)); white-space: nowrap; }
+.gst-tabla td { padding: 5px 8px; color: var(--tx-2, #b9b9c2); border-bottom: 1px solid rgba(255,255,255,.04); }
+.gst-tabla td b { color: var(--tx, #f1f1f3); font-weight: 600; }
+.gst-tabla .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gst-tscroll { overflow-x: auto; max-height: 520px; overflow-y: auto; }
+.gst-mut { color: var(--mut-2, #75757f); }
+.gst-pag { display: flex; align-items: center; justify-content: center; gap: 14px; font-size: 12.5px; color: var(--mut, #8a8a94); }

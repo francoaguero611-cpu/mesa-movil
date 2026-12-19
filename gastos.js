@@ -65,6 +65,7 @@ async function cargar() {
   try { G.datos = await pedir("ver", `&desde=${desde}&hasta=${h}`); G.error = null; }
   catch (e) { G.error = e.message; }
   G.cargando = false; G.raiz.classList.remove("cargando"); pintar();
+  if (CL.abierto) { CL.pag = 1; cargarClips(true); }
 }
 
 function recortar() {
@@ -351,17 +352,49 @@ function pintar() {
     $(".gst-lista", r).innerHTML = lista(R);
     $(".gst-fijos", r).innerHTML = fijos();
   } else {
-    r.innerHTML = `${cab}${G.error ? `<p class="gst-aviso">No se pudo actualizar: ${esc(G.error)}</p>` : ""}${kpis()}<div class="gst-lista">${lista(R)}</div>${graficoHTML()}<div class="gst-fijos">${fijos()}</div>`;
+    r.innerHTML = `${cab}${G.error ? `<p class="gst-aviso">No se pudo actualizar: ${esc(G.error)}</p>` : ""}${kpis()}<div class="gst-lista">${lista(R)}</div>${graficoHTML()}${clipsHTML()}<div class="gst-fijos">${fijos()}</div>`;
   }
   montarGrafico(R);
+}
+
+// ---------- Detalle por clip (19/12, Lorenzo: «cada vez que se genera un clip quiero saber cuándo salió, con qué modelo, cuánto costó y
+// para qué fue»): tabla de gastos_gen (scripts/gastos/apimart_clips.py) con totales por modelo y por trabajo. Se pide al abrir. ----------
+const CL = { abierto: ls.get("gst_clips", "0") === "1", datos: null, pag: 1, clave: "", cargando: false, error: null };
+const hm = (ts) => { const d = new Date(Date.parse(ts) - 3 * 3600e3), p = (n) => String(n).padStart(2, "0"); return `${d.getUTCDate()}/${d.getUTCMonth() + 1} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`; };
+function clipsCuerpo() {
+  if (CL.error) return `<p class="gst-aviso">No se pudo leer el detalle: ${esc(CL.error)}</p>`;
+  const d = CL.datos; if (!d) return `<p class="vacio"><span class="cargador"></span>Leyendo los clips…</p>`;
+  const t = d.totales || {};
+  if (!t.n) return `<p class="gst-mut">Todavía no hay clips cargados en este período.</p>`;
+  const mod = (t.por_modelo || []).map((m) => `<tr><td>${esc(m.modelo)}</td><td class="n">${ent(m.n)}</td><td class="n">${m.seg ? ent(Math.round(m.seg)) + " s" : "—"}</td><td class="n"><b>${usd(m.usd)}</b></td></tr>`).join("");
+  const trab = (t.por_trabajo || []).map((m) => `<tr><td>${esc(m.trabajo)}</td><td class="n">${ent(m.n)}</td><td class="n"><b>${usd(m.usd)}</b></td></tr>`).join("");
+  const filas = (d.items || []).map((x) => `<tr><td>${hm(x.ts)}</td><td>${esc(x.modelo)}</td><td class="n">${x.seg ? ent(Math.round(x.seg)) + " s" : "—"}</td><td class="n"><b>${usd(x.usd, 3)}</b></td><td>${x.trabajo ? esc(x.trabajo) + (x.pieza ? ` <span class="gst-mut">· ${esc(x.pieza)}</span>` : "") : `<span class="gst-mut">sin asignar</span>`}</td></tr>`).join("");
+  const paginas = Math.max(1, Math.ceil((d.filtrados || 0) / d.por));
+  return `<div class="gst-clips-tot"><span>Total del período <b>${usd(t.total)}</b></span><span>${ent(t.n)} pedidos</span></div>
+  <div class="gst-clips-res"><table class="gst-tabla"><thead><tr><th>Modelo</th><th class="n">Pedidos</th><th class="n">Seg.</th><th class="n">US$</th></tr></thead><tbody>${mod}</tbody></table>
+  <table class="gst-tabla"><thead><tr><th>Trabajo</th><th class="n">Pedidos</th><th class="n">US$</th></tr></thead><tbody>${trab}</tbody></table></div>
+  <div class="gst-tscroll"><table class="gst-tabla"><thead><tr><th>Hora</th><th>Modelo</th><th class="n">Seg.</th><th class="n">US$</th><th>Trabajo / pieza</th></tr></thead><tbody>${filas}</tbody></table></div>
+  <div class="gst-pag"><button type="button" class="btn chico" data-clip-pag="-1" ${CL.pag <= 1 ? "disabled" : ""}>‹ Más nuevos</button><span>${CL.pag} / ${paginas}</span><button type="button" class="btn chico" data-clip-pag="1" ${CL.pag >= paginas ? "disabled" : ""}>Más viejos ›</button></div>
+  <small class="gst-mut">Se listan los pedidos de más de US$ 0,005 (las transcripciones chicas no se listan pero sí suman en los totales). Hora de Argentina.</small>`;
+}
+function clipsHTML() {
+  return `<details class="gst-card gst-clips" ${CL.abierto ? "open" : ""}><summary>Detalle por clip <small>cuándo salió · modelo · cuánto costó · para qué</small></summary><div class="gst-clips-in">${CL.abierto ? clipsCuerpo() : ""}</div></details>`;
+}
+async function cargarClips(forzar) {
+  const [d, h] = rango(), k = `${d}|${h}|${CL.pag}`;
+  if (!CL.abierto || !G.raiz || (!forzar && CL.clave === k && CL.datos)) return;
+  CL.clave = k; CL.cargando = true;
+  try { CL.datos = await pedir("clips", `&desde=${d}&hasta=${h}&pagina=${CL.pag}&por=50`); CL.error = null; } catch (e) { CL.error = e.message; }
+  CL.cargando = false; const c = $(".gst-clips-in", G.raiz); if (c) c.innerHTML = clipsCuerpo();
 }
 
 // ---------- eventos ----------
 function eventos(r) {
   r.addEventListener("click", async (e) => {
     const b = e.target.closest("button"); if (!b) return;
-    if (b.dataset.per) { const antes = G.per; G.per = b.dataset.per; ls.set("gst_per3", G.per); if (G.per === "pers" || antes === "pers") { pintar(); cargar(); } else pintar(); return; }
+    if (b.dataset.per) { const antes = G.per; G.per = b.dataset.per; ls.set("gst_per3", G.per); CL.pag = 1; setTimeout(() => cargarClips(true), 0); if (G.per === "pers" || antes === "pers") { pintar(); cargar(); } else pintar(); return; }
     if (b.dataset.serie) return alternar(b.dataset.serie);
+    if (b.dataset.clipPag) { CL.pag = Math.max(1, CL.pag + +b.dataset.clipPag); return cargarClips(true); }
     if (b.hasAttribute("data-reintentar")) return cargar();
     if (b.dataset.editar) { G.editando = b.dataset.editar === "nuevo" ? "nuevo" : +b.dataset.editar; pintar(); $(".gst-form input", r)?.focus(); return; }
     if (b.hasAttribute("data-cancelar")) { G.editando = null; pintar(); return; }
@@ -371,6 +404,7 @@ function eventos(r) {
       await guardar({ id: +b.dataset.borrar, borrar: true });
     }
   });
+  r.addEventListener("toggle", (e) => { if (!e.target.classList?.contains("gst-clips")) return; CL.abierto = e.target.open; ls.set("gst_clips", CL.abierto ? "1" : "0"); if (CL.abierto) cargarClips(true); }, true);
   r.addEventListener("change", (e) => {
     const n = e.target.name; if (n !== "gst-desde" && n !== "gst-hasta") return;
     if (n === "gst-desde") G.desde = e.target.value || G.desde; else G.hasta = e.target.value || G.hasta;
