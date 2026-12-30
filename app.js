@@ -503,8 +503,8 @@ function grupos() {
   return [...todas, ...resto.slice().sort((a, b) => r(b) - r(a))];
 }
 // (02/12 d, Lorenzo) S.ofSel = oferta entera elegida (todos sus mercados juntos): al abrirla o al cerrarla desde «Por oferta».
-// Tocar un mercado o deslizar el carrusel la suelta.
-function grupoActual() { if (S.ofSel) { const v = grupoOferta(S.ofSel); if (v) return v; S.ofSel = null; } return grupos()[S.idx] || grupos()[0]; }
+// Tocar un mercado o deslizar el carrusel la suelta; tocar la misma oferta otra vez vuelve a «Todas» (30/12).
+function grupoActual() { if (S.ofSel) { const v = grupoOferta(S.ofSel); if (v) return v; if (S.datos[S.periodo]) S.ofSel = null; } return grupos()[S.idx] || grupos()[0]; }
 const enG = (c, g) => !g || g.clave === "todas" || c.grupo === g.clave || (g.base && String(c.grupo).split("|")[0] === g.base);
 function grupoOferta(base) {
   const ms = (S.datos[S.periodo]?.grupos || []).filter((g) => g.clave !== "todas" && String(g.clave).split("|")[0] === base); if (!ms.length) return null;
@@ -518,6 +518,7 @@ function grupoOferta(base) {
   return { clave: "of:" + base, base, oferta: ms[0].oferta, mercado: null, etiqueta: ms[0].oferta || base, bandera: null, fuente: ms.every((g) => g.fuente === "real") ? "real" : "pixel", metricas: m, mercados: ms.length };
 }
 function ajustarIdx() {
+  if (!S.datos[S.periodo]) return;   // (30/12) mientras carga el período no se pierde la oferta o el mercado elegido
   const g = grupos();
   const i = g.findIndex((x) => x.clave === S.grupoClave);
   S.idx = i >= 0 ? i : 0;
@@ -573,7 +574,7 @@ function montar() {
     </section>
     <section class="seccion-prob" id="sec-prob" aria-labelledby="t-prob"></section>`;
   $$("[data-per]").forEach((b) => b.onclick = () => cambiarPeriodo(b.dataset.per));
-  $("#sel-grupo").onchange = (e) => irA(+e.target.value);
+  $("#sel-grupo").onchange = (e) => { const v = e.target.value; if (v.startsWith("of:")) { elegirOferta(v.slice(3)); pintarCarrusel(); pintarTabla(); } else irA(+v); };
   $("#b-prev").onclick = () => paso(-1);
   $("#b-next").onclick = () => paso(1);
   $("#b-cols").onclick = elegirColumnas; pintarBotonCols();
@@ -1133,13 +1134,20 @@ function pintarCarrusel() {
   else t.innerHTML = metricasHTML(g);
   if (S.dir && !reducido()) { t.classList.remove("entra-der", "entra-izq"); void t.offsetWidth; t.classList.add(S.dir > 0 ? "entra-der" : "entra-izq"); }
   S.dir = 0;
-  $("#b-prev").disabled = S.idx <= 0;
+  $("#b-prev").disabled = !S.ofSel && S.idx <= 0;
   $("#b-next").disabled = S.idx >= n - 1;
   $("#pos").innerHTML = (n > 1 && n <= 16 ? `<div class="puntos">${gs.map((x, i) => `<button type="button" class="punto" data-ir="${i}" aria-label="Ir a ${esc(P ? al(x) : x.etiqueta)}" ${i === S.idx && !S.ofSel ? 'aria-current="true"' : ""}></button>`).join("")}</div>` : "") + `<span class="contador num">${S.ofSel ? "oferta" : `${S.idx + 1} / ${n}`}</span>`;
   $$("[data-ir]").forEach((b) => b.onclick = () => irA(+b.dataset.ir));
   pintarOfertasMesa(gs);
   const sg = $("#sel-grupo");
-  if (sg) sg.innerHTML = gs.map((x, i) => `<option value="${i}"${i === S.idx ? " selected" : ""}>${esc(P ? al(x) : (x.bandera ? x.bandera + " " : "") + (x.etiqueta || x.oferta || "Todas"))}</option>`).join("");
+  if (sg) {
+    // (30/12, Lorenzo) el desplegable siempre muestra lo elegido: Todas, una oferta entera o un mercado
+    const op = (v, tx, on) => `<option value="${esc(v)}"${on ? " selected" : ""}>${esc(tx)}</option>`;
+    const ofs = ofertasJuntas(gs), tx = (x) => P ? al(x) : (x.bandera ? x.bandera + " " : "") + (x.etiqueta || x.oferta || "Todas");
+    sg.innerHTML = gs.map((x, i) => x.clave === "todas" ? op(i, tx(x), !S.ofSel && i === S.idx) : "").join("")
+      + ofs.map((o, k) => { const nom = P ? "Oferta " + (k + 1) : o.nombre;
+        return `<optgroup label="${esc(nom)}">${op("of:" + o.base, `${nom} · ${o.mercados.length === 1 ? "1 mercado" : "todos los mercados"}`, S.ofSel === o.base)}${o.mercados.map((m) => op(m.i, tx(m.g), !S.ofSel && m.i === S.idx)).join("")}</optgroup>`; }).join("");
+  }
 }
 // (25/11, Lorenzo) modo grabación (ojito al lado de «Resultados en vivo»): sin nombres de ofertas, banderas, campañas ni avisos;
 // cada oferta pasa a «Oferta 1, 2…» según su ganancia. Solo quedan los números.
@@ -1177,9 +1185,10 @@ function pintarOfertasMesa(gs) {
   const scroll = $(".mesa-of-lista", box)?.scrollLeft || 0;
   const al = aliasPriv(gs), P = modoPriv();
   const alOf = new Map(ofs.map((o, k) => [o.base, "Oferta " + (k + 1)]));
-  for (const k of [...OF_ABIERTAS]) if (!ofs.some((o) => o.base === k)) OF_ABIERTAS.delete(k);
-  const abierta = ofs.find((o) => OF_ABIERTAS.has(o.base)) || null, nace = OF_NACE; OF_NACE = null;
+  // (30/12, Lorenzo) la oferta desplegada es SIEMPRE la elegida (acá, en el desplegable o deslizando); sin oferta elegida, ninguna
   const act = grupoActual(), actBase = act && act.clave !== "todas" ? (act.base || baseOf(act)) : null;
+  OF_ABIERTAS.clear(); if (actBase) OF_ABIERTAS.add(actBase);
+  const abierta = ofs.find((o) => OF_ABIERTAS.has(o.base)) || null, nace = OF_NACE; OF_NACE = null;
   const pt = (v) => `<span class="mo-pt ${v == null ? "" : v < 0 ? "neg" : "gana"}" aria-hidden="true"></span>`;
   const tarjMerc = ({ g, i }) => { const m = g.metricas || {}, gan = m.ganancia;
     return `<button type="button" class="mesa-of-t merc${i === S.idx ? " act" : ""}" data-ir-of="${i}"><span class="mo-cab">${g.bandera && !P ? `<span class="ban" aria-hidden="true">${esc(g.bandera)}</span>` : ""}<b>${esc(P ? al(g) : g.mercado || g.etiqueta || "")}</b></span>
@@ -1207,14 +1216,14 @@ function pintarOfertasMesa(gs) {
     const hacerPesado = () => { if (pesado) return; pesado = true; OF_QUIETO = true; try { pintarCarrusel(); } finally { OF_QUIETO = false; } requestAnimationFrame(() => pintarTabla()); };
     const fin = () => { clearTimeout(t1); clearTimeout(t2); if (OF_PEND === fin) OF_PEND = null; hacerPesado(); if (limpiar) pintarOfertasMesa(grupos()); };
     OF_PEND = fin; t1 = setTimeout(hacerPesado, ms); t2 = setTimeout(fin, limpiar || ms); };
-  const abrirEnSitio = (k) => { OF_ABIERTAS.clear(); OF_ABIERTAS.add(k); OF_NACE = k; S.ofSel = k; pintarOfertasMesa(grupos());
+  const abrirEnSitio = (k) => { OF_ABIERTAS.clear(); OF_ABIERTAS.add(k); OF_NACE = k; elegirOferta(k); pintarOfertasMesa(grupos());
     requestAnimationFrame(() => { const m = $(".mesa-of-merc", box); if (m && m.getBoundingClientRect().bottom > innerHeight) m.scrollIntoView({ behavior: reducido() ? "auto" : "smooth", block: "nearest" }); });
     alFinal(560, 0); };
   // pasar de una oferta abierta a otra: el selector se desliza, los mercados viejos se van y los nuevos entran a la vez
   const cambiarA = (k) => {
     const o = ofs.find((x) => x.base === k), m = $(".mesa-of-merc", box), A = $(".mesa-of-t.of-gen.abierta", box), B = $(`[data-of-base="${CSS.escape(k)}"]`, box);
-    if (!o || !m || !A || !B || reducido()) { OF_ABIERTAS.clear(); OF_ABIERTAS.add(k); S.ofSel = k; OF_PEND = null; pintarCarrusel(); pintarTabla(); return; }
-    OF_ABIERTAS.clear(); OF_ABIERTAS.add(k); S.ofSel = k;
+    if (!o || !m || !A || !B || reducido()) { OF_ABIERTAS.clear(); OF_ABIERTAS.add(k); elegirOferta(k); OF_PEND = null; pintarCarrusel(); pintarTabla(); return; }
+    OF_ABIERTAS.clear(); OF_ABIERTAS.add(k); elegirOferta(k);
     // 1) selector
     const sel = document.createElement("span"); sel.className = "mo-sel"; sel.setAttribute("aria-hidden", "true");
     const pon = (el, dy) => { sel.style.width = el.offsetWidth + "px"; sel.style.height = el.offsetHeight + "px"; sel.style.transform = `translate(${el.offsetLeft}px, ${el.offsetTop + dy}px)`; };
@@ -1233,18 +1242,21 @@ function pintarOfertasMesa(gs) {
   $$("[data-of-base]", box).forEach((b) => b.onclick = () => {
     if (OF_PEND) { const k0 = b.dataset.ofBase; OF_PEND(); $(`[data-of-base="${CSS.escape(k0)}"]`, box)?.click(); return; }
     const k = b.dataset.ofBase, ya = OF_ABIERTAS.has(k);
-    if (ya) return conSalida(() => { OF_ABIERTAS.clear(); S.ofSel = k; pintarCarrusel(); pintarTabla(); });
+    if (ya) return conSalida(verTodas);   // (30/12, Lorenzo) tocar de nuevo la oferta la suelta: vuelven las métricas generales
     if (abierta) return cambiarA(k);
     abrirEnSitio(k); });
   // (02/12 e, Lorenzo) tocar el mercado que ya está elegido lo suelta: vuelve a la oferta entera (todos sus mercados)
   $$("[data-ir-of]", box).forEach((b) => b.onclick = () => { const i = +b.dataset.irOf;
-    if (abierta && i === S.idx && !S.ofSel) { S.ofSel = abierta.base; pintarCarrusel(); pintarTabla(); return; }
+    if (abierta && i === S.idx && !S.ofSel) { elegirOferta(abierta.base); pintarCarrusel(); pintarTabla(); return; }
     irA(i); $("#carr")?.scrollIntoView({ behavior: reducido() ? "auto" : "smooth", block: "start" }); });
   $$("[data-of]", box).forEach((b) => b.onclick = () => lista.scrollBy({ left: +b.dataset.of * lista.clientWidth * 0.8, behavior: reducido() ? "auto" : "smooth" }));
   const dg = $("[data-of-desg]", box); if (dg) dg.onclick = () => { if (OF_PEND) OF_PEND();
-    if (abierta) return conSalida(() => { OF_ABIERTAS.clear(); S.ofSel = abierta.base; pintarCarrusel(); pintarTabla(); });
+    if (abierta) return conSalida(verTodas);
     abrirEnSitio(actBase && ofs.some((o) => o.base === actBase) ? actBase : ofs[0].base); };
 }
+// oferta entera: el índice vuelve a «Todas» para que no quede un mercado viejo elegido por detrás
+function elegirOferta(k) { S.ofSel = k; S.idx = 0; S.grupoClave = "todas"; }
+function verTodas() { S.ofSel = null; S.idx = 0; S.grupoClave = "todas"; OF_ABIERTAS.clear(); pintarCarrusel(); pintarTabla(); }
 function irA(i) {
   const n = grupos().length, habia = S.ofSel; S.ofSel = null;
   i = Math.max(0, Math.min(n - 1, i));
